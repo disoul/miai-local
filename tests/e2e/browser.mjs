@@ -132,7 +132,12 @@ export async function playThrough(page, { handTimeout = 240_000 } = {}) {
 }
 
 /** Wait until the review room has drawn its table. */
-export async function reviewShown(page, timeout = 900_000) {
+export async function reviewShown(page, timeout = 600_000) {
   await page.waitForURL(/\/r\/[0-9a-f]{20}/, { timeout: 60_000 });
-  await page.getByRole('button', { name: '下一差异' }).waitFor({ timeout });
+  await page.getByRole('button', { name: '下一差异' }).waitFor({ timeout }).catch(async error => {
+    // A review that did not come: say where the page and its host stand before failing.
+    console.error('The review was not shown. Page:', (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 600));
+    console.error('Host:', JSON.stringify(await page.evaluate(async () => (await window.miaiLocalweb.hostReady).debug())));
+    throw error;
+  });
 }

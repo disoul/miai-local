@@ -97,6 +97,10 @@ try {
   assert.deepEqual(problems, [], 'no errors on the page, and nothing it asked for went unanswered');
   assert.deepEqual(astray, [], 'nothing was asked of the origin outside the app\'s folder');
   console.log(`${stamp()} offline run complete: library holds ${games} game(s)`);
+} catch (error) {
+  // What the page itself complained of on the way is the first thing to read.
+  if (problems.length > 0) console.error('The page reported:', problems.slice(0, 20));
+  throw error;
 } finally {
   await context.close();
   await server.stop();
