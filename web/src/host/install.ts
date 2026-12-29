@@ -10,6 +10,7 @@ import { browserUrl } from '../base.ts';
 import initRules, { Table } from '../../../rules/dist/miai_rules.js';
 import rulesWasmUrl from '../../../rules/dist/miai_rules_bg.wasm?url';
 import { BOT_IDS, MODEL_FILES, MODEL_RELEASE, MODES } from '../engine/engine.ts';
+import { readFile } from '../engine/files.ts';
 import { EnginePool, appleMobile } from '../engine/pool.ts';
 import type { RulesModule } from './adapter.ts';
 import { LocalHost, type SocketPort } from './host.ts';
@@ -116,7 +117,7 @@ const engine = new EnginePool();
 const store = openStore();
 
 async function startHost(): Promise<LocalHost> {
-  await initRules({ module_or_path: rulesWasmUrl });
+  await initRules({ module_or_path: await readFile(rulesWasmUrl) });
   const rules: RulesModule = {
     newTable: (gameMode, seed) => new Table(gameMode, seed),
     actionMjai: action => Table.action_mjai(action),

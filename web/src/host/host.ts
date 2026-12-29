@@ -29,6 +29,9 @@ export const NAME_LENGTH = 16;
 export const TABLE_TITLE = 'Miai Local Table';
 const ROOM_MODE = '1h-3b';
 
+/** How many times a review the engine gave out under is made again before its page is told. */
+const REVIEW_RETRIES = 1;
+
 /** Why a request is refused, as the viewer's pages read it. */
 const STATUS: Readonly<Record<string, number>> = {
   room_not_found: 404, review_not_found: 404, hand_not_found: 404, log_not_found: 404,
@@ -731,39 +734,55 @@ export class LocalHost {
     const job: ReviewJob = { record, started: performance.now(), estimate: 0, done: Promise.resolve() };
     this.jobs.set(id, job);
     this.failed.delete(id);
+    const make = async () => {
+      const pace = await this.store.getValue<number>('review.pace') ?? 0.09;
+      let game: GameRecord;
+      let branch: StoredBranch | undefined;
+      if ('simulation' in source) {
+        // Playing the hand out reads it at all four seats, its review at one more.
+        job.estimate = Math.max(8, 1.2 * pace * 150 * (1 + PLAYERS / Math.max(1, Math.min(this.engine.parallel, PLAYERS))));
+        const played = await this.simulated(source.of, source.simulation, bot);
+        game = played.game;
+        branch = played.branch;
+        record.gameId = game.id;
+        await this.store.putReview(record);
+      } else {
+        game = source;
+      }
+      const spans = handSpans(game.events);
+      // Nearly every event of a hand is one observation for the model.
+      const frames = spans.reduce((sum, [start, stop]) => sum + (stop - start), 0);
+      if (branch === undefined) job.estimate = Math.max(3, 1.1 * pace * frames / Math.max(1, Math.min(this.engine.parallel, spans.length)));
+      const hands = await this.reviewHands(id, game, seat, bot, spans);
+      const refusal = reviewRefusal(hands);
+      if (refusal !== null) throw new PlayerError(refusal.code, refusal.message);
+      const scoring = await this.engine.scoring(bot);
+      const payload = reviewPayload({ names: game.names, east: gameEast(game), events: game.events, results: handResults(game.events) },
+        seat, mode, hands, { botName: `Miai ${bot}`, scoring, miaiSeats: branch !== undefined ? [...SEATS] : game.table?.miaiSeats ?? [] });
+      if (branch !== undefined) payload.branch = branch;
+      const seconds = (performance.now() - job.started) / 1000;
+      const read = hands.reduce((sum, hand) => sum + hand.frames, 0);
+      if (read > 0 && branch === undefined) await this.store.setValue('review.pace', seconds * Math.max(1, Math.min(this.engine.parallel, spans.length)) / read);
+      await this.store.putReview({ ...record, status: 'done', finished: this.now(), seconds, payload });
+      await this.forget.get(id)?.().catch(() => undefined);
+    };
+    const sleep = this.options.sleep ?? ((seconds: number) => new Promise<void>(resolve => { setTimeout(resolve, seconds * 1000); }));
     job.done = (async () => {
       try {
         await this.store.putReview(record);
-        const pace = await this.store.getValue<number>('review.pace') ?? 0.09;
-        let game: GameRecord;
-        let branch: StoredBranch | undefined;
-        if ('simulation' in source) {
-          // Playing the hand out reads it at all four seats, its review at one more.
-          job.estimate = Math.max(8, 1.2 * pace * 150 * (1 + PLAYERS / Math.max(1, Math.min(this.engine.parallel, PLAYERS))));
-          const played = await this.simulated(source.of, source.simulation, bot);
-          game = played.game;
-          branch = played.branch;
-          record.gameId = game.id;
-          await this.store.putReview(record);
-        } else {
-          game = source;
+        // The engine may give out under a review (a worker the system took the memory of, a file that would not
+        // load as the app came back from the background): the pool has a fresh worker for the next request, and the
+        // hands already read are kept, so the review is made once more before the page is told it failed.
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            await make();
+            break;
+          } catch (error) {
+            if (error instanceof PlayerError || attempt >= REVIEW_RETRIES) throw error;
+            console.warn(`Review ${id} stopped and is made again.`, error);
+            await sleep(1);
+          }
         }
-        const spans = handSpans(game.events);
-        // Nearly every event of a hand is one observation for the model.
-        const frames = spans.reduce((sum, [start, stop]) => sum + (stop - start), 0);
-        if (branch === undefined) job.estimate = Math.max(3, 1.1 * pace * frames / Math.max(1, Math.min(this.engine.parallel, spans.length)));
-        const hands = await this.reviewHands(id, game, seat, bot, spans);
-        const refusal = reviewRefusal(hands);
-        if (refusal !== null) throw new PlayerError(refusal.code, refusal.message);
-        const scoring = await this.engine.scoring(bot);
-        const payload = reviewPayload({ names: game.names, east: gameEast(game), events: game.events, results: handResults(game.events) },
-          seat, mode, hands, { botName: `Miai ${bot}`, scoring, miaiSeats: branch !== undefined ? [...SEATS] : game.table?.miaiSeats ?? [] });
-        if (branch !== undefined) payload.branch = branch;
-        const seconds = (performance.now() - job.started) / 1000;
-        const read = hands.reduce((sum, hand) => sum + hand.frames, 0);
-        if (read > 0 && branch === undefined) await this.store.setValue('review.pace', seconds * Math.max(1, Math.min(this.engine.parallel, spans.length)) / read);
-        await this.store.putReview({ ...record, status: 'done', finished: this.now(), seconds, payload });
-        await this.forget.get(id)?.().catch(() => undefined);
       } catch (error) {
         if (error instanceof PlayerError) {
           // A refusal is the review's answer (a hand that cannot be read): asked again, it would be the same.

@@ -53,7 +53,8 @@ class EngineWorker {
     this.worker.addEventListener('error', event => failed(event.message || 'it could not start'));
     this.worker.addEventListener('messageerror', () => failed('a message could not be read'));
     this.ready = this.call({ kind: 'init', models });
-    this.ready.catch(() => undefined);
+    // A worker whose engine could not start is of no use: the pool opens another in its place when it is next asked.
+    this.ready.catch(error => failed(error instanceof Error ? error.message : 'its engine could not start'));
   }
 
   call<T>(request: WorkerCall, onProgress?: (done: number, total: number) => void): Promise<T> {

@@ -4,6 +4,7 @@
 /// <reference lib="webworker" />
 import factory from '../../../engine/dist/mikiri.mjs';
 import wasmUrl from '../../../engine/dist/mikiri.wasm?url';
+import { readFile } from './files.ts';
 import { LocalEngine, trimmed } from './local.ts';
 import { Mikiri, type MikiriSession, type MikiriWasm } from './mikiri.ts';
 import type { ModelKey } from './engine.ts';
@@ -18,12 +19,19 @@ function post(message: WorkerResponse): void {
   self.postMessage(message);
 }
 
-function start(models: Record<ModelKey, string>): Promise<LocalEngine> {
-  return (factory as (options: object) => Promise<MikiriWasm>)({ locateFile: () => wasmUrl }).then(wasm => new LocalEngine(new Mikiri(wasm), async key => {
-    const response = await fetch(models[key]);
-    if (!response.ok) throw new Error(`The model package ${models[key]} could not be read (HTTP ${response.status}).`);
-    return new Uint8Array(await response.arrayBuffer());
-  }));
+async function start(models: Record<ModelKey, string>): Promise<LocalEngine> {
+  // The module is read and compiled here, and handed to the engine's loader: a file that cannot be read is an error
+  // this worker can report, and the next worker can get over.
+  const module = await WebAssembly.compile(await readFile(wasmUrl));
+  const wasm = await new Promise<MikiriWasm>((resolve, reject) => {
+    (factory as (options: object) => Promise<MikiriWasm>)({
+      instantiateWasm(imports: WebAssembly.Imports, receive: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) {
+        WebAssembly.instantiate(module, imports).then(instance => receive(instance, module), reject);
+        return {};
+      },
+    }).then(resolve, reject);
+  });
+  return new LocalEngine(new Mikiri(wasm), async key => new Uint8Array(await readFile(models[key])));
 }
 
 async function handle(request: WorkerRequest): Promise<unknown> {
@@ -32,6 +40,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     await engine;
     return null;
   }
+  // A worker whose engine could not start answers every later request with that failure: the pool replaces it.
   if (engine === null) throw new Error('The engine worker was not initialised.');
   const local = await engine;
   switch (request.kind) {

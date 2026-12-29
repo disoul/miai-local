@@ -467,4 +467,20 @@ test('a game whose last step was written but which was never kept is kept when i
   const made = (await fifth.reviewed(lost.id))!;
   assert.equal(made.status, 'done', made.error);
   assert.equal(made.payload!.seat, seat);
+
+  // An engine that gives out once (a file that would not load as the app came back) costs the review nothing its
+  // player sees: the same page makes it once more.
+  let failures = 1;
+  const shaky = Object.create(engine, { reviewHand: { value: (request: Parameters<typeof engine.reviewHand>[0]) => {
+    if (failures > 0) {
+      failures -= 1;
+      return Promise.reject(new Error('Load failed'));
+    }
+    return engine.reviewHand(request);
+  } } }) as typeof engine;
+  const sixth = new LocalHost({ rules, engine: shaky, store, protocol: PROTOCOL, version: 'test', pace: NO_PACE, random: seeded(36), sleep: async () => undefined });
+  const again = await sixth.askReview(library[0].id, (review.seat + 2) % 4, review.mode) as { id: string; status: string };
+  const recovered = (await sixth.reviewed(again.id))!;
+  assert.equal(recovered.status, 'done', recovered.error);
+  assert.equal(failures, 0, 'the engine did give out once');
 });
