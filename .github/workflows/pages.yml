@@ -1,4 +1,4 @@
-# Builds the app from pinned sources, checks it, and publishes dist/ as this account's GitHub Pages site.
+# Builds the app from pinned sources, checks it, and publishes dist/ as this repository's GitHub Pages site.
 #
 #   build    the three upstream projects and the models are fetched at pinned revisions, both WebAssembly modules and
 #            the app are built, and the quick tests run
@@ -51,8 +51,12 @@ jobs:
         run: bash scripts/toolchain.sh
       - name: Sources, models, packages
         run: npm run setup
+      # A project site stands in a folder named after its repository (https://<user>.github.io/<repository>/); the
+      # repository <user>.github.io, or a site with a domain of its own (set the variable MIAI_BASE to /), at the root.
       - name: Build
         run: npm run build
+        env:
+          MIAI_BASE: ${{ vars.MIAI_BASE || (endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}/', github.event.repository.name)) }}
       - name: Quick tests
         run: node --test tests/unit.test.ts tests/table.test.ts
       - name: Keep the build for the checks

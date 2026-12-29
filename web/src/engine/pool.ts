@@ -95,7 +95,8 @@ export class EnginePool implements Engine {
 
   constructor(options: { size?: number; base?: string } = {}) {
     this.parallel = options.size ?? poolSize();
-    const base = options.base ?? '/models/';
+    // The model packages stand beside the app's entry, in the folder the app is published in.
+    const base = options.base ?? `${import.meta.env.BASE_URL}models/`;
     this.models = Object.fromEntries(Object.entries(MODEL_FILES).map(([key, file]) => [key, new URL(base + file, self.location.href).href])) as Record<ModelKey, string>;
   }
 

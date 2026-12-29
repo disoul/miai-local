@@ -12,7 +12,7 @@ const start = async length => {
   await page.getByRole('button', { name: length, exact: true }).click();
   await page.getByRole('button', { name: '开始对局' }).click();
   await page.waitForURL(/\/p\/[A-Z0-9]{6}/, { timeout: 60_000 });
-  return new URL(page.url()).pathname.slice(3);
+  return server.path(page.url()).slice(3);
 };
 try {
   const first = await start('东风战');
@@ -61,7 +61,7 @@ try {
   await page.locator('table tbody tr').first().click();
   await page.locator('section:not([hidden]) textarea').waitFor({ timeout: 30_000 });
   await page.waitForFunction(() => document.querySelector('section:not([hidden]) textarea')?.value.includes('"log"'), null, { timeout: 30_000 });
-  assert.equal(new URL(page.url()).pathname, '/');
+  assert.equal(server.path(page.url()), '/');
   await page.locator('.viewer-tools [data-tool="back"]').click();
   await page.waitForURL(/\/library/, { timeout: 30_000 });
 

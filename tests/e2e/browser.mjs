@@ -1,6 +1,6 @@
 // What the browser tests share: the built app behind its static server, and a browser page on it.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,8 +8,27 @@ import { chromium, devices, webkit } from '../../web/node_modules/playwright-cor
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+/** The app at `url` (no slash at its end); `path` gives the app's own path in one of its addresses: without the
+ *  folder the app is published in, where it is in one. */
+function placed(url, stop) {
+  const folder = new URL(url).pathname.replace(/\/+$/, '');
+  const { origin } = new URL(url);
+  return {
+    url, stop,
+    path: address => new URL(String(address)).pathname.slice(folder.length) || '/',
+    /** Whether an address of this origin is one of the app's: in its folder, where it has one. */
+    holds: address => {
+      const asked = new URL(String(address));
+      return asked.origin !== origin || folder === '' || asked.pathname.startsWith(`${folder}/`);
+    },
+  };
+}
+
 /** Start `scripts/serve.mjs` on a port of its own; `stop()` ends it (the app must then run from its own cache). */
 export async function serve(port = 18000 + Math.floor(Math.random() * 2000)) {
+  // MIAI_URL names a published copy to test instead (https://disoul.github.io/miai-local): there is no server of ours to stop
+  // then, and the tests cut the browser's network alone.
+  if (process.env.MIAI_URL) return placed(process.env.MIAI_URL.replace(/\/+$/, ''), async () => undefined);
   // MIAI_DIST names another build to test than the repository's dist/.
   const dist = path.resolve(root, process.env.MIAI_DIST ?? 'dist');
   if (!existsSync(path.join(dist, 'index.html'))) throw new Error(`No built app at ${dist}: run "npm run build" first.`);
@@ -28,7 +47,9 @@ export async function serve(port = 18000 + Math.floor(Math.random() * 2000)) {
     });
     return stopped;
   };
-  return { url: `http://127.0.0.1:${port}`, stop };
+  // The app's addresses start where the build was made to stand: at the server's root, or in a folder of it.
+  const folder = /(?:src|href)="(\/(?:[^"]*\/)?)assets\//.exec(readFileSync(path.join(dist, 'index.html'), 'utf8'))?.[1].replace(/\/$/, '') ?? '';
+  return placed(`http://127.0.0.1:${port}${folder}`, stop);
 }
 
 function executable() {

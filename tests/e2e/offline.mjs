@@ -9,6 +9,9 @@ import { DEVICE, ENGINE, openBrowser, playThrough, reviewShown, serve } from './
 const length = process.argv[2] ?? '单局';
 const server = await serve();
 const { context, page, problems } = await openBrowser();
+// Published in a folder of a site, the app asks its origin for nothing outside that folder.
+const astray = [];
+context.on('request', request => { if (/^https?:/.test(request.url()) && !server.holds(request.url())) astray.push(request.url()); });
 const stamp = () => new Date().toISOString().slice(11, 19);
 console.log(`${stamp()} ${ENGINE}${DEVICE === null ? '' : ` as ${DEVICE}`}`);
 try {
@@ -16,7 +19,10 @@ try {
   const began = Date.now();
   await page.locator('.localweb-offline[data-kind="ready"]').waitFor({ timeout: 300_000 });
   console.log(`${stamp()} kept for offline use after ${((Date.now() - began) / 1000).toFixed(1)} s`);
-  const cached = await page.evaluate(async () => (await (await caches.open('miai-localweb')).keys()).length);
+  const cached = await page.evaluate(async () => {
+    const [name] = (await caches.keys()).filter(each => each.startsWith('miai-localweb'));
+    return (await (await caches.open(name)).keys()).length;
+  });
   assert.ok(cached > 300, `the cache holds the whole app (${cached} files)`);
 
   assert.deepEqual(problems, [], 'no errors on the first visit');
@@ -40,6 +46,8 @@ try {
   await log.waitFor({ timeout: 30_000 });
   const [popup] = await Promise.all([page.waitForEvent('popup', { timeout: 4000 }).catch(() => null), log.click()]);
   if (popup !== null) {
+    await popup.waitForURL(url => server.holds(url) && /^\/log\/[0-9a-f]{20}$/.test(server.path(url)), { timeout: 30_000 });
+    await popup.getByRole('button', { name: '下载' }).waitFor({ timeout: 30_000 });
     await popup.close();
   } else {
     await page.waitForURL(/\/log\/[0-9a-f]{20}/, { timeout: 30_000 });
@@ -52,23 +60,23 @@ try {
   const reviewing = Date.now();
   await page.getByRole('button', { name: '分析', exact: true }).click();
   await reviewShown(page);
-  console.log(`${stamp()} review shown after ${((Date.now() - reviewing) / 1000).toFixed(1)} s at ${new URL(page.url()).pathname}`);
+  console.log(`${stamp()} review shown after ${((Date.now() - reviewing) / 1000).toFixed(1)} s at ${server.path(page.url())}`);
 
   // A deep link opened with no network: the entry comes from the cache and the review from the browser's storage.
   await page.reload({ waitUntil: 'load' });
   await reviewShown(page, 60_000);
 
   // The hand played on from a frame of the review, as the room's Simulate and Take over buttons open it.
-  const review = new URL(page.url()).pathname.slice(3);
+  const review = server.path(page.url()).slice(3);
   const frame = await page.evaluate(async id => {
     const status = await (await fetch(`/api/reviews/${id}`, { headers: { 'x-miai-protocol': document.querySelector('meta[name="miai-protocol"]').content } })).json();
     return status.review.decisions[Math.min(4, status.review.decisions.length - 1)].at + 1;
   }, review);
   const simulating = Date.now();
   await page.goto(`${server.url}/r/${review}/simulate/${frame}/recorded-draws`, { waitUntil: 'load' });
-  await page.waitForURL(url => /^\/r\/[0-9a-f]{20}$/.test(url.pathname) && !url.pathname.endsWith(review), { timeout: 120_000 });
+  await page.waitForURL(url => /^\/r\/[0-9a-f]{20}$/.test(server.path(url)) && !url.pathname.endsWith(review), { timeout: 120_000 });
   await reviewShown(page);
-  console.log(`${stamp()} simulation from frame ${frame} reviewed after ${((Date.now() - simulating) / 1000).toFixed(1)} s at ${new URL(page.url()).pathname}`);
+  console.log(`${stamp()} simulation from frame ${frame} reviewed after ${((Date.now() - simulating) / 1000).toFixed(1)} s at ${server.path(page.url())}`);
   await page.goto(`${server.url}/r/${review}/take-over/${frame}/recorded-draws`, { waitUntil: 'load' });
   await page.waitForURL(/\/p\/[A-Z0-9]{6}/, { timeout: 120_000 });
   await playThrough(page);
@@ -87,6 +95,7 @@ try {
   const games = await page.evaluate(async () => (await window.miaiDesktop.library()).length);
   assert.ok(games >= 1 && games <= 2, `the games are in the library (${games})`);
   assert.deepEqual(problems, [], 'no errors on the page, and nothing it asked for went unanswered');
+  assert.deepEqual(astray, [], 'nothing was asked of the origin outside the app\'s folder');
   console.log(`${stamp()} offline run complete: library holds ${games} game(s)`);
 } finally {
   await context.close();

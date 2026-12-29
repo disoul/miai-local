@@ -4,41 +4,51 @@
 // The build fills in the lists: CORE is what a page needs to start and play (the entry, scripts, styles,
 // WebAssembly modules, tiles, sounds), installed with the worker; EXTRA is the rest (the model packages and the
 // CJK font subsets), fetched in the background once the page asks, with progress reported to it.
+//
+// The app may be published in a folder of a site (a GitHub project site) instead of at a site's root. The lists and
+// everything else here name the app's files as the app does, from its own root; `at` gives the address the browser
+// has for one. The origin may hold other sites in other folders: their requests and their caches are none of this
+// worker's business.
 const VERSION = '__VERSION__';
+const FOLDER = '__FOLDER__';
 const CORE = __CORE__;
 const EXTRA = __EXTRA__;
-const CACHE = 'miai-localweb';
+const CACHE = FOLDER === '' ? 'miai-localweb' : `miai-localweb:${FOLDER.slice(1)}`;
 const ENTRY = '/index.html';
+const at = url => FOLDER + url;
+/** The app's path in a pathname of this origin, or null for an address outside the app's folder. */
+const within = pathname => (FOLDER === '' ? pathname
+  : pathname === FOLDER || pathname.startsWith(`${FOLDER}/`) ? pathname.slice(FOLDER.length) || '/' : null);
 // What the cache says of itself: the build it holds whole, that build's files, and the files of the build before.
 const KEPT_VERSION = '/__version';
 const KEPT_FILES = '/__files';
 const KEPT_BEFORE = '/__files-before';
-// The app's page routes. Its origin may hold other sites under other paths (project pages beside a personal GitHub
-// Pages site): those are none of this worker's business and go to the network untouched.
+// The app's page routes. Any other address under its root that is not one of its files goes to the network untouched
+// (at the root of a personal GitHub Pages site, the project sites beside it).
 const PAGES = /^\/(?:|play|library|settings|e|p\/[A-Z0-9]{6}|r\/[0-9a-f]{20}(?:\/.*)?|log\/[0-9a-f]{20})\/?$/;
 // Files whose name does not change with their content: fetched again when the app's version changes.
 const UNHASHED = url => !/\/assets\/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(url) && !url.startsWith('/models/');
 
 async function store(cache, url, fresh) {
-  const response = await fetch(new Request(url, { cache: fresh ? 'reload' : 'default' }));
+  const response = await fetch(new Request(at(url), { cache: fresh ? 'reload' : 'default' }));
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  await cache.put(url, response);
+  await cache.put(at(url), response);
 }
 
 async function missing(cache, urls) {
   const kept = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
-  return urls.filter(url => !kept.has(url));
+  return urls.filter(url => !kept.has(at(url)));
 }
 
 async function list(cache, key) {
-  const kept = await cache.match(key);
+  const kept = await cache.match(at(key));
   return kept === undefined ? [] : kept.json();
 }
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const version = await cache.match(KEPT_VERSION);
+    const version = await cache.match(at(KEPT_VERSION));
     const changed = version === undefined || (await version.text()) !== VERSION;
     // The build's own files first and its entry last: until every file the entry names is in the cache, the cache
     // goes on holding the build before whole, and a failed install changes nothing a page can see.
@@ -50,9 +60,9 @@ self.addEventListener('install', event => {
     if (changed) {
       // A page of the build before may still be open (a table in play is never reloaded under its player): its
       // files stay until the build after this one.
-      await cache.put(KEPT_BEFORE, new Response(JSON.stringify(await list(cache, KEPT_FILES))));
-      await cache.put(KEPT_FILES, new Response(JSON.stringify([...CORE, ...EXTRA])));
-      await cache.put(KEPT_VERSION, new Response(VERSION));
+      await cache.put(at(KEPT_BEFORE), new Response(JSON.stringify(await list(cache, KEPT_FILES))));
+      await cache.put(at(KEPT_FILES), new Response(JSON.stringify([...CORE, ...EXTRA])));
+      await cache.put(at(KEPT_VERSION), new Response(VERSION));
     }
     await self.skipWaiting();
   })());
@@ -61,11 +71,10 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const wanted = new Set([...CORE, ...EXTRA, ...(await list(cache, KEPT_BEFORE)), KEPT_VERSION, KEPT_FILES, KEPT_BEFORE]);
+    const wanted = new Set([...CORE, ...EXTRA, ...(await list(cache, KEPT_BEFORE)), KEPT_VERSION, KEPT_FILES, KEPT_BEFORE].map(at));
     for (const request of await cache.keys()) {
       if (!wanted.has(new URL(request.url).pathname)) await cache.delete(request);
     }
-    for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
     await self.clients.claim();
   })());
 });
@@ -87,7 +96,7 @@ function ensure(cache, url) {
 async function answer(event, key) {
   const { request } = event;
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(key);
+  const kept = await cache.match(at(key));
   if (kept !== undefined) return kept;
   // A file of the build before this one that the cache no longer has, or anything else under the app's folders.
   if (key !== ENTRY && !CORE.includes(key) && !EXTRA.includes(key)) return fetch(request);
@@ -98,12 +107,12 @@ async function answer(event, key) {
     } catch {
       return fetch(request);
     }
-    return (await cache.match(key)) ?? fetch(request);
+    return (await cache.match(at(key))) ?? fetch(request);
   }
   // The first to ask is answered as the file arrives from the network, and a copy of it goes into the cache.
-  const response = await fetch(key === ENTRY ? ENTRY : request);
+  const response = await fetch(key === ENTRY ? at(ENTRY) : request);
   if (response.status !== 200) return response;
-  const written = cache.put(key, response.clone()).finally(() => arriving.delete(key));
+  const written = cache.put(at(key), response.clone()).finally(() => arriving.delete(key));
   arriving.set(key, written);
   event.waitUntil(written.catch(() => undefined));
   return response;
@@ -114,7 +123,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  const path = url.pathname;
+  const path = within(url.pathname);
+  if (path === null) return;
   const listed = CORE.includes(path) || EXTRA.includes(path);
   // A page route of the single-page app: the entry answers, and the app reads the address. A file opened in a tab
   // of its own (the license texts) is still that file.
@@ -153,7 +163,7 @@ async function fill() {
       if (url === undefined) return;
       try {
         // A page may have asked for the file meanwhile and had it kept on the way.
-        if (await cache.match(url) === undefined) await ensure(cache, url);
+        if (await cache.match(at(url)) === undefined) await ensure(cache, url);
         done += 1;
       } catch {
         failed += 1;

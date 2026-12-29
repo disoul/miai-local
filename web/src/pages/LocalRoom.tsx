@@ -10,6 +10,7 @@
 // view, with the branch actions' `edit` left out so that its button stands disabled, and a quicker poll (the review
 // is made in this browser).
 import React from 'react';
+import { appLocation } from '../base';
 import { CanvasFrame, useErrorText, usePlayerErrorText, useStrings } from '@miai/ui';
 import type { CanvasLayout, PlayerErrorCode } from '@miai/ui';
 import { getReview, unreachable } from '@viewer/api';
@@ -77,7 +78,7 @@ export default function LocalRoom(props: { id: string; navigate: (path: string) 
 
   const home = () => props.navigate('/');
   const keepStep = (step: number) => settle.after(() => window.history.replaceState(window.history.state, '',
-    `${window.location.pathname}${searchWithStep(window.location.search, step)}${window.location.hash}`));
+    `${appLocation.pathname}${searchWithStep(appLocation.search, step)}${appLocation.hash}`));
   const connected = !offline;
   const back = <button type="button" className="action-btn" onClick={home}>{t.backHome}</button>;
   function body(layout: CanvasLayout): JSX.Element {

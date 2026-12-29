@@ -12,7 +12,7 @@ try {
   await first.getByRole('button', { name: '东风战', exact: true }).click();
   await first.getByRole('button', { name: '开始对局' }).click();
   await first.waitForURL(/\/p\/[A-Z0-9]{6}/, { timeout: 60_000 });
-  const code = new URL(first.url()).pathname.slice(3);
+  const code = server.path(first.url()).slice(3);
   await first.locator('label.od-switch', { hasText: '自动摸切' }).waitFor({ timeout: 60_000 });
 
   // The same table opened in a second tab: that tab waits, and the first goes on playing it alone.
@@ -31,7 +31,7 @@ try {
   await second.getByRole('button', { name: '单局', exact: true }).click();
   await second.getByRole('button', { name: '开始对局' }).click();
   await second.waitForURL(/\/p\/[A-Z0-9]{6}/, { timeout: 60_000 });
-  const next = new URL(second.url()).pathname.slice(3);
+  const next = server.path(second.url()).slice(3);
   assert.notEqual(next, code);
   await first.locator('button.action-btn', { hasText: '返回首页' }).waitFor({ timeout: 30_000 });
   assert.ok(!(code in (await debug(first)).rooms), 'the first tab let its table go');

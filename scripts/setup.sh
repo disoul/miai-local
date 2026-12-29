@@ -3,7 +3,7 @@
 #
 #   upstream/mikiri              the inference engine (C++, MIT)                 -> engine/dist (WebAssembly)
 #   upstream/RiichiEnv           the rules core (Rust, Apache-2.0)               -> rules/dist  (WebAssembly)
-#   upstream/miai-riichi-viewer  the interface (TypeScript/React, CPAL-1.0)      -> built into the app unchanged
+#   upstream/miai-riichi-viewer  the interface (TypeScript/React, CPAL-1.0)      -> built into the app from here
 #   models/                      the Miai model weights (Miai Model License 1.0)
 #
 # Run once after cloning; it is safe to run again.

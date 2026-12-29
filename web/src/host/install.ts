@@ -6,6 +6,7 @@
 //
 // It must load before any of the viewer's modules: they read `window.miaiDesktop` as they are evaluated.
 
+import { browserUrl } from '../base.ts';
 import initRules, { Table } from '../../../rules/dist/miai_rules.js';
 import rulesWasmUrl from '../../../rules/dist/miai_rules_bg.wasm?url';
 import { BOT_IDS, MODEL_FILES, MODEL_RELEASE, MODES } from '../engine/engine.ts';
@@ -135,7 +136,12 @@ const networkFetch = window.fetch.bind(window);
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const request = typeof input === 'string' || input instanceof URL ? null : input;
   const url = new URL(request === null ? String(input) : request.url, window.location.href);
-  if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) return networkFetch(input, init);
+  if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) {
+    // A file of the app asked for by its path from the root stands in the app's folder, where it has one.
+    const placed = url.origin === window.location.origin ? browserUrl(url) : url.href;
+    if (placed === url.href) return networkFetch(input, init);
+    return networkFetch(request === null ? placed : new Request(placed, request), init);
+  }
   const signal = init?.signal ?? request?.signal;
   signal?.throwIfAborted();
   const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
@@ -286,15 +292,18 @@ export function standalone(): boolean {
 // is not. There, the app's own addresses open in place, as its other links do, and Back returns.
 const openWindow = window.open.bind(window);
 window.open = (url?: string | URL, target?: string, features?: string): Window | null => {
-  if (url !== undefined && standalone() && window.matchMedia('(pointer: coarse)').matches) {
-    const to = new URL(String(url), window.location.href);
+  if (url === undefined || url === '') return openWindow(url, target, features);
+  // The viewer names the app's addresses from the root: the browser is given them where the app stands.
+  const placed = browserUrl(url);
+  if (standalone() && window.matchMedia('(pointer: coarse)').matches) {
+    const to = new URL(placed, window.location.href);
     if (to.origin === window.location.origin) {
       window.history.pushState({}, '', to.pathname + to.search + to.hash);
       window.dispatchEvent(new PopStateEvent('popstate'));
       return null;
     }
   }
-  return openWindow(url, target, features);
+  return openWindow(placed, target, features);
 };
 
 // ----- the desktop bridge -----

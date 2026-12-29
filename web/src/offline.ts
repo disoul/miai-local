@@ -3,6 +3,8 @@
 // The service worker (sw.template.js) installs what a page needs to start; this module asks it to fetch the rest (the
 // model packages and font subsets) and shows how far that is, then that the app is ready to run with no network.
 
+import { appLocation } from './base';
+
 type State =
   | { kind: 'packaged' }
   | { kind: 'unsupported' }
@@ -47,7 +49,7 @@ function render(): void {
   badge.textContent = state.kind === 'filling' ? text.filling(Math.floor(100 * state.done / Math.max(1, state.total)))
     : state.kind === 'ready' ? text.ready : state.kind === 'failed' ? text.failed : text.unsupported;
   // Only the home page has room for it: a table or a review fills the window.
-  const home = window.location.pathname === '/' || window.location.pathname === '/play';
+  const home = appLocation.pathname === '/' || appLocation.pathname === '/play';
   badge.hidden = !home;
 }
 
@@ -127,9 +129,10 @@ export function startOffline(): void {
   // are the cache's now, so the page starts again on them, unless a table is being played on it.
   const controlled = navigator.serviceWorker.controller !== null;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (controlled && !window.location.pathname.startsWith('/p/')) window.location.reload();
+    if (controlled && !appLocation.pathname.startsWith('/p/')) window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(async () => {
+  // The worker stands beside the entry and keeps what is in the app's folder: the whole site, at a site's root.
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then(async () => {
     const registration = await navigator.serviceWorker.ready;
     registration.active?.postMessage({ type: 'offline-fill' });
     // Storage the browser will not clear on its own, where it grants it: the library lives there.

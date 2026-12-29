@@ -5,7 +5,7 @@
 
 没有后端。规则引擎、AI 推理、牌谱库、复盘计算全部在浏览器里完成，第一次打开之后断网也能用。
 
-**在线地址：<https://disoul.github.io/>**（打开一次之后即可离线使用；在 iPhone / iPad 上的装法见下）。
+**在线地址：<https://disoul.github.io/miai-local/>**（打开一次之后即可离线使用；在 iPhone / iPad 上的装法见下）。
 
 > 这是基于开源代码和公开模型组装的**非官方**离线版，与 Miai 作者无关。官方网站是 <https://riichi.miai.moe/>。
 
@@ -23,7 +23,7 @@
 
 iOS 上没有「安装包」这一步：把网页添加到主屏幕，它就是一个有自己图标、自己窗口、自己存储的 App，之后不再需要网络。
 
-1. **连着 Wi-Fi**，用 Safari 打开 <https://disoul.github.io/>。
+1. **连着 Wi-Fi**，用 Safari 打开 <https://disoul.github.io/miai-local/>。
 2. 点分享按钮 → **添加到主屏幕**（保持「作为网页 App 打开」开启）。
 3. **从主屏幕的图标打开它**，停在首页等右下角从「正在保存离线数据…」变成 **「已可离线使用」**（约 116 MB，只需一次）。
    主屏幕 App 的存储和 Safari 是分开的，所以这一步必须在图标打开的窗口里完成，在 Safari 里等是不算的。
@@ -72,23 +72,29 @@ Service Worker 只在**安全上下文**里可用：`http://localhost` / `http:/
 如果用局域网地址（`http://192.168.x.x`）从手机访问，应用可以正常使用，但每次都要连着这台服务器；
 想在手机上真正离线，需要通过 HTTPS 提供 `dist/`——这正是下面 GitHub Pages 部署做的事。
 
-应用必须部署在站点根路径（`/`）。
+默认按站点根路径（`/`）构建。要放在某个站点的子目录下，构建时指明：`MIAI_BASE=/miai-local/ npm run build`
+（`scripts/serve.mjs` 会从构建产物里读出这个目录，并像 GitHub Pages 那样只在该目录下应答）。
 
 ### 部署到 GitHub Pages
 
-这个仓库就是 `disoul.github.io`：推送到 `main` 后，[`.github/workflows/pages.yml`](.github/workflows/pages.yml)
-会按固定版本拉取上游源码和模型、构建、跑完全部测试（含 Chrome 和 WebKit 里的断网端到端），通过后把 `dist/` 发布成站点。
-`dist/` 和模型都不进仓库。
+推送到 `main` 后，[`.github/workflows/pages.yml`](.github/workflows/pages.yml)
+会按固定版本拉取上游源码和模型、构建、跑完全部测试（含 Chrome 和 WebKit 里的断网端到端），通过后把 `dist/` 发布成本仓库的
+项目页 `https://disoul.github.io/miai-local/`。`dist/` 和模型都不进仓库。
 
-想部署自己的一份：fork 之后把仓库改名为 `<你的用户名>.github.io`（应用要在根路径，项目页的 `/<仓库名>/` 子路径不行；
-或者给项目页配一个自定义域名），在 Settings → Pages 里把 Source 选成 **GitHub Actions**，再推送一次即可。
-GitHub Pages 不做路径回退，所以构建会额外生成 `404.html` 和几个路由目录下的 `index.html`；首次访问之后路由都由 Service Worker 接管。
-Service Worker 只接管本应用自己的路径，同一域名下的其他项目页不受影响。
+想部署自己的一份：fork，在 Settings → Pages 里把 Source 选成 **GitHub Actions**，再推送一次即可，仓库叫什么都行——
+工作流按仓库名决定子目录（`/<仓库名>/`；名为 `<用户名>.github.io` 的仓库在根路径）。用自定义域名时，
+把仓库变量 `MIAI_BASE` 设成 `/`。
+
+原版界面和本应用都是按「站点根路径」写的（`/play`、`/r/<id>`、`/api/…`）。放进子目录时并不改这些代码：
+[`web/src/base.ts`](web/src/base.ts) 给应用一个去掉子目录的 `location`，构建时用它替换原版源码里的 `window.location`；
+应用交还给浏览器的地址（历史记录、新窗口、链接、按根路径取的文件）再加回子目录。Service Worker 的作用域就是这个子目录，
+同一域名下的其他站点不受影响；IndexedDB 和缓存以 `miai-localweb` 命名，与它们互不相干。
+GitHub Pages 不做路径回退，所以构建会额外生成 `play.html` 等几个入口和 `404.html`；首次访问之后路由都由 Service Worker 接管。
 
 ### 桌面端（可选）
 
 `desktop/` 是一个 Electron 外壳：把 `dist/` 封进应用包，不开端口、不访问网络。`cd desktop && npm install && node package.mjs`
-生成 Linux / Windows / macOS 的包。手机上不需要它。
+生成 Linux / Windows / macOS 的包（用默认的根路径构建）。手机上不需要它。
 
 ### 数据在哪里
 
@@ -104,7 +110,7 @@ Service Worker 只接管本应用自己的路径，同一域名下的其他项�
 
 ```
 ┌────────────────────────── 浏览器页面 ──────────────────────────┐
-│  原版 Viewer 前端（React，未改动）  +  本项目的设置 / 牌谱 / 复盘页  │
+│  原版 Viewer 前端（React，源码未改）+  本项目的设置 / 牌谱 / 复盘页  │
 │        │ fetch('/api/…')          │ WebSocket('/ws/rooms/…')      │
 │  ┌─────▼──────────────────────────▼─────┐   window.miaiDesktop    │
 │  │  本地宿主  web/src/host/              │◄──（牌谱库、设置桥接）   │
@@ -126,11 +132,13 @@ Service Worker 只接管本应用自己的路径，同一域名下的其他项�
 | `web/src/host/` | 「浏览器里的服务端」：原版 Python 服务端相应模块的 TypeScript 移植（牌桌、MJAI、tenhou.net/6、复盘） |
 | `web/src/engine/` | Mikiri C ABI 的封装、Worker、Worker 池 |
 | `web/src/pages/` | 本项目自己的页面：设置、牌谱、复盘室（原版复盘室去掉「编辑」） |
+| `web/src/base.ts` | 应用在站点里的位置（根路径或子目录），见「部署到 GitHub Pages」 |
 | `web/sw.template.js` | Service Worker，构建时填入文件清单 |
 | `tests/` | 见下 |
 | `upstream/`、`models/` | 由 `npm run setup` 拉取，不入库 |
 
-原版前端和服务端之间是一套 HTTP + WebSocket 协议。本项目没有改前端，而是在页面里接管了 `fetch('/api/…')`
+原版前端和服务端之间是一套 HTTP + WebSocket 协议。本项目没有改前端的源码（唯一的例外是构建时把其中的
+`window.location` 换成不含子目录的等价对象，见「部署到 GitHub Pages」），而是在页面里接管了 `fetch('/api/…')`
 和牌桌的 WebSocket，由本地宿主按同一套协议应答；`window.miaiDesktop` 则是原版桌面端 Electron 壳给页面的桥。
 所以牌桌、牌谱库、复盘室都是原版界面本身。
 

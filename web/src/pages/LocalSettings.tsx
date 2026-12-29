@@ -210,9 +210,9 @@ export default function LocalSettings(props: { sounds: SoundHost; navigate: (pat
             <a href="https://github.com/smly/RiichiEnv" target="_blank" rel="noopener noreferrer">RiichiEnv</a>
           </Row>
           <Row name={l.modelLicense}>
-            <a href="/models/MODEL-LICENSE.txt" target="_blank" rel="noopener noreferrer">Miai Model License 1.0</a>
+            <a href={`${import.meta.env.BASE_URL}models/MODEL-LICENSE.txt`} target="_blank" rel="noopener noreferrer">Miai Model License 1.0</a>
             {' · '}
-            <a href="/NOTICE.txt" target="_blank" rel="noopener noreferrer">NOTICE</a>
+            <a href={`${import.meta.env.BASE_URL}NOTICE.txt`} target="_blank" rel="noopener noreferrer">NOTICE</a>
           </Row>
           <Row name={l.version}>{__APP_VERSION__}</Row>
           <MiaiLogo />

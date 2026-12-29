@@ -3,7 +3,7 @@ Miai Local Web
 
 An unofficial, offline, browser-only build of Miai Mahjong: Riichi Mahjong against the Miai AI, with archived
 games and reviews. It is not made or endorsed by the authors of Miai Mahjong; the official site is
-https://riichi.miai.moe/. The source of this build is https://github.com/disoul/disoul.github.io.
+https://riichi.miai.moe/. The source of this build is https://github.com/disoul/miai-local.
 
 It is assembled from the following works. Each keeps its own license.
 
@@ -12,7 +12,9 @@ Interface: Miai Riichi Viewer
     Source code under the Common Public Attribution License 1.0 (CPAL-1.0); attribution: Miai Mahjong,
     https://riichi.miai.moe/. Its original visual design under Creative Commons Attribution 4.0 International
     (https://creativecommons.org/licenses/by/4.0/), credit Miai Mahjong by nanomena.
-    Changes made here: the pages are built unchanged; this app replaces the viewer's server and desktop shell with
+    Changes made here: the pages are built from the viewer's sources as they are, but for one substitution made as
+    they are built (vite.config.ts): where they read window.location, they read the app's own view of the address,
+    which leaves out the folder the app is published in. This app replaces the viewer's server and desktop shell with
     code that runs in the browser, supplies its own settings, game log and review room pages (the review room adapted
     from the viewer's pages/Room.tsx, without the position editor), and hides the controls for three-player tables,
     the position editor and link import, which it does not provide.
