@@ -200,3 +200,54 @@ html { -webkit-touch-callout: none; }
   .viewer-tools[data-pinned] { top: 0 !important; }
   .viewer-tools :is([data-tool="loose"], [data-tool="pinned"]) { display: none; }
 }
+
+/* A phone held sideways at a live table (sideways.ts names the numbers): the viewer's desktop table, laid out for a
+   window much wider than it is tall. The canvas keeps the viewer's own scale (--canvas-scale); everything here is
+   placed in the canvas's own pixels, so each scale below is a ratio to it or to the table's. */
+html[data-lw-sideways] .canvas-wrap { inset-block: 0 !important; background: var(--bg-table); }
+html[data-lw-sideways] .canvas { background: none; }
+/* The room, about its middle: the table as tall as the window above the hand. */
+html[data-lw-sideways] .rr-room.live {
+  transform: translateY(calc(var(--lw-shift) / var(--canvas-scale))) scale(calc(var(--lw-table) / var(--canvas-scale)));
+  transform-origin: center;
+}
+/* The wood is the whole window: the pane has no edge of its own, and what is laid out beside and under it shows. */
+html[data-lw-sideways] .live > .game-table { background: none; border-color: transparent; box-shadow: none; overflow: visible; }
+html[data-lw-sideways] .live .game-pane-header { visibility: hidden; }
+/* The hand and its open melds, one line under the table, about the table's middle (the hand stands 23 from the
+   board's left edge, the melds 23 from its right: 316 - 23 = 293). */
+html[data-lw-sideways] .live .self {
+  transform: translateY(var(--lw-above-hand)) scale(var(--lw-hand));
+  transform-origin: 293px 0;
+}
+html[data-lw-sideways] .live .self-melds {
+  transform: translateY(var(--lw-above-hand)) scale(var(--lw-hand));
+  transform-origin: calc(100% - 293px) calc(100% - 56px);
+}
+/* The calls (and a hand's or the game's end's buttons): two columns at the table's right, filled from the bottom,
+   their feet on the hand's line. A button this size needs no copy of itself over the finger. */
+html[data-lw-sideways] .live .calls.live {
+  right: auto; top: auto; left: calc(637px + var(--lw-beside)); bottom: calc(643px - var(--own));
+  grid-template-columns: repeat(2, var(--call-width)); --call-height: var(--lw-call-height);
+  transform: scale(var(--lw-calls)); transform-origin: 0 100%;
+}
+html[data-lw-sideways] .live .held-key { display: none; }
+/* The tile under the finger, shown over it: a little larger than the hand's own, which here are a finger's size
+   already (twice their size would cover the middle of the table). */
+html[data-lw-sideways] .live .self .t.held { --w: 54px; --h: 72px; }
+/* The switches: one column at the window's left edge, each a row (the switch, then its name), their feet on the
+   hand's line too. The viewer has one of them at the table's left and the others at its right. */
+html[data-lw-sideways] .live .table-switches {
+  left: var(--lw-edge); right: auto; bottom: calc(643px - var(--own)); justify-items: start; row-gap: 14px;
+  transform: scale(var(--lw-switches)); transform-origin: 0 100%;
+}
+html[data-lw-sideways] .live .table-switches.right { bottom: calc(643px - var(--own) + var(--lw-switch-step)); }
+html[data-lw-sideways] .live .table-switches .od-switch { flex-direction: row; align-items: center; gap: 8px; width: auto; }
+/* The window's toolbar: over the wood beside the table, no bar across the top, and without the entries a table has
+   no use for. */
+html[data-lw-sideways] .viewer-tools { inset: 0 auto auto 0; width: var(--lw-tools); height: 36px; background: none; }
+html[data-lw-sideways] .viewer-tools [data-tool="forward"] { display: none; }
+html[data-lw-sideways] .live .self > :first-child > .held-tile { left: 27px; }
+/* A hand's or the game's result: the viewer draws it over the table at the table's scale, which here is half the
+   desktop's. Larger, and moved left to clear the buttons at the table's right (it keeps its middle line). */
+html[data-lw-sideways] .live .settle { transform: translateX(47px) scale(1.32); transform-origin: 100% 50%; }

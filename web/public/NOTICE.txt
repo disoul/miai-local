@@ -12,9 +12,11 @@ Interface: Miai Riichi Viewer
     Source code under the Common Public Attribution License 1.0 (CPAL-1.0); attribution: Miai Mahjong,
     https://riichi.miai.moe/. Its original visual design under Creative Commons Attribution 4.0 International
     (https://creativecommons.org/licenses/by/4.0/), credit Miai Mahjong by nanomena.
-    Changes made here: the pages are built from the viewer's sources as they are, but for one substitution made as
+    Changes made here: the pages are built from the viewer's sources as they are, but for two substitutions made as
     they are built (vite.config.ts): where they read window.location, they read the app's own view of the address,
-    which leaves out the folder the app is published in. This app replaces the viewer's server and desktop shell with
+    which leaves out the folder the app is published in; and the hold of a finger on a tile or a call button, which
+    the viewer gives its upright phone layout, is given to every touch screen. This app's style sheet also lays the
+    viewer's table out for a phone held sideways. This app replaces the viewer's server and desktop shell with
     code that runs in the browser, supplies its own settings, game log and review room pages (the review room adapted
     from the viewer's pages/Room.tsx, without the position editor), and hides the controls for three-player tables,
     the position editor and link import, which it does not provide.

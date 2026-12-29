@@ -146,6 +146,15 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Res
   if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) {
     // A file of the app asked for by its path from the root stands in the app's folder, where it has one.
     const placed = url.origin === window.location.origin ? browserUrl(url) : url.href;
+    // One the browser keeps is read from its cache here, not handed over by the service worker: that handover can
+    // break off as the app comes back from the background (engine/files.ts), and a table would open without its
+    // sounds. A request that asks for the network itself goes to it.
+    const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
+    const mode = init?.cache ?? request?.cache ?? 'default';
+    if (url.origin === window.location.origin && method === 'GET' && (mode === 'default' || mode === 'force-cache') && typeof caches !== 'undefined') {
+      const kept = await caches.match(placed).catch(() => undefined);
+      if (kept !== undefined) return kept;
+    }
     if (placed === url.href) return networkFetch(input, init);
     return networkFetch(request === null ? placed : new Request(placed, request), init);
   }

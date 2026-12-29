@@ -10,6 +10,7 @@ import '@miai/ui/chrome.css';
 import '@viewer/styles.css';
 import './localweb.css';
 import { startOffline } from './offline';
+import { startSideways } from './sideways';
 
 // Opened at its root, the app starts on the play form (the viewer's own home opens on the review form, which here
 // is one click away and where the library leads). An entry the app itself made (it carries a state) is left alone.
@@ -24,6 +25,7 @@ if (appLocation.pathname === '/' && window.history.state === null) {
 void preloadTiles();
 
 mountPage(<App />);
+startSideways();
 
 // The built app keeps itself whole in the browser; the dev server always answers from source.
 if (import.meta.env.PROD) startOffline();
