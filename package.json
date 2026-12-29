@@ -1,0 +1,25 @@
+{
+  "name": "miai-localweb",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Riichi Mahjong against the Miai AI in the browser, fully offline: play, archive and review.",
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "build:engine": "bash engine/build.sh",
+    "build:rules": "bash rules/build.sh",
+    "build:wasm": "npm run build:engine && npm run build:rules",
+    "build:web": "npm --prefix web run build",
+    "build": "npm run build:wasm && npm run build:web",
+    "dev": "npm --prefix web run dev",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/table.test.ts tests/unit.test.ts tests/host.test.ts",
+    "test:review": "node --test tests/review.test.ts",
+    "test:e2e": "node tests/e2e/offline.mjs && node tests/e2e/resume.mjs && node tests/e2e/tabs.mjs",
+    "test:e2e:iphone": "MIAI_BROWSER=webkit MIAI_DEVICE='iPhone 15' MIAI_STANDALONE=1 npm run test:e2e",
+    "test:all": "npm test && npm run test:review && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

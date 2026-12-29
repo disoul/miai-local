@@ -1,0 +1,76 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable",
+      "WebWorker"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@miai/ui": [
+        "../upstream/miai-riichi-viewer/miai/ui/src/index.ts"
+      ],
+      "@viewer/contract": [
+        "../upstream/miai-riichi-viewer/miai/riichi/frontend/src/generated/contract.ts"
+      ],
+      "@viewer/*": [
+        "../upstream/miai-riichi-viewer/miai/riichi/frontend/src/*"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "react-dom": [
+        "./node_modules/@types/react-dom"
+      ],
+      "react-dom/*": [
+        "./node_modules/@types/react-dom/*"
+      ],
+      "recharts": [
+        "./node_modules/recharts"
+      ],
+      "recharts/*": [
+        "./node_modules/recharts/*"
+      ],
+      "react-markdown": [
+        "./node_modules/react-markdown"
+      ],
+      "react-markdown/*": [
+        "./node_modules/react-markdown/*"
+      ],
+      "remark-gfm": [
+        "./node_modules/remark-gfm"
+      ],
+      "remark-gfm/*": [
+        "./node_modules/remark-gfm/*"
+      ]
+    },
+    "typeRoots": [
+      "./node_modules/@types",
+      "./node_modules"
+    ]
+  },
+  "include": [
+    "src"
+  ]
+}

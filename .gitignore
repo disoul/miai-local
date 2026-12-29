@@ -1,0 +1,15 @@
+# Fetched or built, never committed
+/upstream/
+/models/*.safetensors
+/.toolchain/
+/dist/
+/engine/dist/
+/rules/dist/
+/rules/target/
+/web/node_modules/
+/scratch/
+*.log
+/release/
+/desktop/node_modules/
+/desktop/.stage/
+/desktop/.icon.icns

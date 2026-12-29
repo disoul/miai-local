@@ -1,0 +1,117 @@
+/* What this app adds to the viewer's page. */
+
+.localweb-offline {
+  position: fixed;
+  right: 14px;
+  bottom: 10px;
+  z-index: 5;
+  font-family: var(--font-body);
+  font-size: var(--type-small-size);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.localweb-offline[data-kind='ready']::before {
+  content: '✓ ';
+  color: var(--done);
+}
+
+.localweb-offline[data-kind='failed'],
+.localweb-offline[data-kind='unsupported'] {
+  color: var(--text-secondary);
+}
+
+/* Three or four actions of a settings block, in equal columns. */
+.page-settings .settings-actions.localweb-actions {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+.localweb-rounds {
+  margin: 4px 0 0;
+  padding-left: 1.6em;
+  columns: 2;
+  line-height: 1.9;
+}
+
+.localweb-rounds a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.localweb-rounds a:hover,
+.localweb-rounds a:focus-visible {
+  text-decoration: underline;
+}
+
+/* What needs the viewer's server or the network and so has no place in this app: three-player tables, the position
+   editor and the import and export of its links. Their pages and buttons are the viewer's own, left untouched. */
+.riichi-home-heading .player-switch,
+.viewer-tools [data-tool='editor'],
+.viewer-tools [data-tool='import'],
+.viewer-tools [data-tool='export'],
+.log-actions a[href^='/e'] {
+  display: none;
+}
+
+/* Tenhou sound packs are read from the network or by the desktop shell: neither is here. */
+:is(.settings-sounds, .popout.sounds) tr:has(> .settings-table-action) {
+  display: none;
+}
+
+/* A table that stopped on an error: said over the page, with the way on. */
+.localweb-stopped {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 560px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  font-family: var(--font-body);
+  font-size: var(--type-small-size);
+  line-height: 1.5;
+}
+
+.localweb-stopped button {
+  flex: none;
+}
+
+/* Game links are read from the network. The review form takes a game of the library, or the pasted text of a game
+   this app exported: the button that reads a link and the hint that names the sites go. */
+.page-home .log-actions .action-with-error {
+  display: none;
+}
+
+.page-home textarea::placeholder {
+  color: transparent;
+}
+
+/* The check before going offline: a mark before each row, and the verdict under them. */
+.localweb-check {
+  display: inline-block;
+  width: 1.4em;
+  font-weight: 700;
+}
+
+.localweb-check[data-state='pass'] { color: var(--done); }
+.localweb-check[data-state='fail'] { color: var(--bad); }
+.localweb-check[data-state='warn'] { color: var(--warn); }
+
+.localweb-verdict {
+  margin-top: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.page-settings .settings-row .settings-value {
+  text-align: right;
+}

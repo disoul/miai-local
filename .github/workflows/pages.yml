@@ -1,0 +1,124 @@
+# Builds the app from pinned sources, checks it, and publishes dist/ as this account's GitHub Pages site.
+#
+#   build    the three upstream projects and the models are fetched at pinned revisions, both WebAssembly modules and
+#            the app are built, and the quick tests run
+#   checks   the long tests, side by side on what `build` made: the local host end to end, reviews against the
+#            reference, and the app in Chrome and in WebKit (as an iPhone opened from the Home Screen) with no network
+#   deploy   the site goes out only when all of that passed
+name: Build, check and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Upstream sources and models, as fetched before
+        uses: actions/cache@v6
+        with:
+          path: |
+            upstream
+            models/*.safetensors
+          key: fetched-${{ hashFiles('scripts/setup.sh') }}
+      - name: Compilers, as installed before
+        uses: actions/cache@v6
+        with:
+          path: |
+            .toolchain/emsdk
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen-test-runner
+            ~/.cargo/bin/wasm2es6js
+            rules/target
+          key: compilers-${{ runner.os }}-${{ hashFiles('scripts/toolchain.sh', 'rules/Cargo.lock', 'rules/rust-toolchain.toml') }}
+      - name: Compilers
+        run: bash scripts/toolchain.sh
+      - name: Sources, models, packages
+        run: npm run setup
+      - name: Build
+        run: npm run build
+      - name: Quick tests
+        run: node --test tests/unit.test.ts tests/table.test.ts
+      - name: Keep the build for the checks
+        uses: actions/upload-artifact@v7
+        with:
+          name: built
+          path: |
+            dist
+            engine/dist
+            rules/dist
+          retention-days: 1
+          if-no-files-found: error
+      - name: Keep the site for the deployment
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  checks:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: local host
+            run: node --test tests/host.test.ts
+          - name: reviews
+            run: npm run test:review
+          - name: Chrome
+            run: npm run test:e2e
+          - name: WebKit as an iPhone
+            webkit: true
+            run: npm run test:e2e:iphone
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: built
+      - name: Models and packages
+        run: |
+          cp dist/models/*.safetensors models/
+          npm ci --prefix web --no-audit --no-fund
+      - name: WebKit
+        if: matrix.webkit
+        working-directory: web
+        run: npx playwright-core install --with-deps webkit
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}
+
+  deploy:
+    needs: [build, checks]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

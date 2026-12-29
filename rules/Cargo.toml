@@ -1,0 +1,26 @@
+[package]
+name = "miai-rules"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "WebAssembly table bindings over riichienv-core: the same rules engine Miai Riichi Viewer's server uses."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+riichienv-core = { path = "../upstream/RiichiEnv/riichienv-core", default-features = false, features = ["wasm"] }
+wasm-bindgen = "=0.2.100"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.157"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]

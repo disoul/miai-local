@@ -1,0 +1,26 @@
+{
+ "game00.json.gz": {
+  "game_id": "cadf9bc2751676246521",
+  "titled": "cadf9bc2751676246521"
+ },
+ "game01.json.gz": {
+  "game_id": "146b1e35b317e10e7cf0",
+  "titled": "146b1e35b317e10e7cf0"
+ },
+ "game02.json.gz": {
+  "game_id": "06e179bd4d9bb89d606d",
+  "titled": "06e179bd4d9bb89d606d"
+ },
+ "game03.json.gz": {
+  "game_id": "6ecbb7893cf750838b23",
+  "titled": "6ecbb7893cf750838b23"
+ },
+ "game04.json.gz": {
+  "game_id": "fe7f8f64b7d240917212",
+  "titled": "fe7f8f64b7d240917212"
+ },
+ "game05.json.gz": {
+  "game_id": "46672cb77de8d1b8e6aa",
+  "titled": "46672cb77de8d1b8e6aa"
+ }
+}
