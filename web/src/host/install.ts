@@ -13,7 +13,7 @@ import { BOT_IDS, MODEL_FILES, MODEL_RELEASE, MODES } from '../engine/engine.ts'
 import { readFile } from '../engine/files.ts';
 import { EnginePool, appleMobile } from '../engine/pool.ts';
 import type { RulesModule } from './adapter.ts';
-import { LocalHost, type SocketPort } from './host.ts';
+import { LocalHost, type SocketPort, type Unfinished } from './host.ts';
 import { BrowserStore, MemoryStore, type Store } from './storage.ts';
 import { DEFAULT_PACE, NO_PACE, type Pace } from './tableSession.ts';
 
@@ -78,6 +78,12 @@ function tabLock(): ((name: string) => Promise<() => void>) | undefined {
   });
 }
 
+/** Whether any tab holds a name now (so a table another tab is playing is not offered as one that was left). */
+function tabLocked(): ((name: string) => Promise<boolean>) | undefined {
+  if (typeof navigator.locks?.query !== 'function') return undefined;
+  return async name => ((await navigator.locks.query()).held ?? []).some(lock => lock.name === name);
+}
+
 function tabChannel(): { post(message: unknown): void; listen(handler: (message: unknown) => void): void } | undefined {
   if (typeof BroadcastChannel === 'undefined') return undefined;
   const channel = new BroadcastChannel('miai-localweb');
@@ -122,7 +128,7 @@ async function startHost(): Promise<LocalHost> {
     newTable: (gameMode, seed) => new Table(gameMode, seed),
     actionMjai: action => Table.action_mjai(action),
   };
-  const host = new LocalHost({ rules, engine, store, protocol: PROTOCOL, version: __APP_VERSION__, pace: chosenPace(), lock: tabLock(), channel: tabChannel(), stopped: tableStopped });
+  const host = new LocalHost({ rules, engine, store, protocol: PROTOCOL, version: __APP_VERSION__, pace: chosenPace(), lock: tabLock(), locked: tabLocked(), channel: tabChannel(), stopped: tableStopped });
   void host.sweep().catch(() => undefined);
   return host;
 }
@@ -424,5 +430,25 @@ const bridge = {
 (window as unknown as { miaiDesktop: typeof bridge }).miaiDesktop = bridge;
 
 /** For the app's own pages and for whoever opens the console. */
-export const localweb = { hostReady, engine, store, download, chooseFiles };
+/** The seat this browser keeps at a table, where the viewer's table page reads it (its `liveSessions`). */
+const SEAT_KEY = 'riichi:';
+
+/** The table left unfinished most lately, if there is one to go back to. */
+async function unfinished(): Promise<Unfinished | null> {
+  return (await hostReady).unfinished();
+}
+
+/** The address of a table left unfinished, with this browser's seat at it put back where the table's page looks. */
+function resume(table: Unfinished): string {
+  window.localStorage.setItem(SEAT_KEY + table.code, JSON.stringify({ seat: String(table.seat), token: table.token }));
+  return `/p/${table.code}`;
+}
+
+/** Give a table up: it is closed, and its seat forgotten. */
+async function abandon(table: Unfinished): Promise<void> {
+  await (await hostReady).abandon(table.code);
+  window.localStorage.removeItem(SEAT_KEY + table.code);
+}
+
+export const localweb = { hostReady, engine, store, download, chooseFiles, unfinished, resume, abandon };
 (window as unknown as { miaiLocalweb: typeof localweb }).miaiLocalweb = localweb;

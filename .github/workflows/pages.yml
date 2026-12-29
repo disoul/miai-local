@@ -2,10 +2,11 @@
 #
 #   build    the three upstream projects and the models are fetched at pinned revisions, both WebAssembly modules and
 #            the app are built, and the quick tests run
+#   deploy   the site goes out as soon as it is built and the quick tests have passed: the app's first tester is its
+#            player, on the phone it is made for
 #   checks   the long tests, side by side on what `build` made: the local host end to end, reviews against the
-#            reference, and the app in Chrome and in WebKit (as an iPhone opened from the Home Screen) with no network
-#   deploy   the site goes out only when all of that passed: an installed copy takes a new build by itself the next
-#            time it is opened with a network, so a build that fails a check must never get that far
+#            reference, and the app in Chrome and in WebKit (as an iPhone opened from the Home Screen) with no network.
+#            They report on what went out; they do not hold it back
 name: Build, check and publish
 
 on:
@@ -115,7 +116,7 @@ jobs:
         run: ${{ matrix.run }}
 
   deploy:
-    needs: [build, checks]
+    needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

@@ -67,6 +67,38 @@ function pageMeta(): Plugin {
   };
 }
 
+/** Places where the viewer's sources are built with a word of this app's put in, each named exactly: a viewer whose
+ *  source no longer reads so fails the build instead of quietly losing the change. */
+const PLACES: { file: string; from: string; to: string }[] = [
+  // A finger's hold on the hand and on the call buttons (press, slide, let go), which the viewer keeps to its upright
+  // phone layout: on every touch screen, however it is held (src/touch.ts).
+  ...[
+    ['const holds = props.portrait && live !== undefined;', 'const holds = (props.portrait || __appTouch) && live !== undefined;'],
+    ['<div className="calls live" {...(props.portrait ? handlers : {})}>', '<div className="calls live" {...(props.portrait || __appTouch ? handlers : {})}>'],
+    ['data-hold={props.portrait ? (disabled ? \'\' : key) : undefined}', 'data-hold={props.portrait || __appTouch ? (disabled ? \'\' : key) : undefined}'],
+    ['onClick={props.portrait ? byKeyboard(onClick) : onClick}', 'onClick={props.portrait || __appTouch ? byKeyboard(onClick) : onClick}'],
+  ].map(([from, to]) => ({ file: 'board/Board.tsx', from, to })),
+];
+
+function viewerPlaces(): Plugin {
+  const touch = path.join(here, 'src/touch.ts');
+  return {
+    name: 'localweb-viewer-places',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = id.split('?')[0];
+      const places = PLACES.filter(place => file === path.join(frontend, place.file));
+      if (places.length === 0) return null;
+      let placed = code;
+      for (const place of places) {
+        if (placed.split(place.from).length !== 2) this.error(`${place.file} no longer reads "${place.from}" exactly once: see PLACES in vite.config.ts.`);
+        placed = placed.replace(place.from, place.to);
+      }
+      return { code: `import { TOUCH as __appTouch } from ${JSON.stringify(touch)};\n${placed}`, map: null };
+    },
+  };
+}
+
 /** The model packages are served beside the app, from `models/` at the repository root: in dev by the dev server, in a
  *  build as files of the output. */
 function modelFiles(): Plugin {
@@ -164,7 +196,7 @@ export default defineConfig({
   root: here,
   base: BASE,
   publicDir: path.join(here, 'public'),
-  plugins: [appAddresses(), react(), pageMeta(), themeBeforePaint(), languageBeforePaint(), heldReloadBeforePaint(), spaRoutes(), modelFiles(), serviceWorker()],
+  plugins: [appAddresses(), viewerPlaces(), react(), pageMeta(), themeBeforePaint(), languageBeforePaint(), heldReloadBeforePaint(), spaRoutes(), modelFiles(), serviceWorker()],
   define: { __APP_VERSION__: JSON.stringify(`${JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version} · Mikiri 2613`) },
   resolve: {
     alias: [

@@ -17,6 +17,14 @@ export interface LocalStrings {
   engine: string;
   engineWorkers: string;
   engineModel: string;
+  resumeTitle: string;
+  resumeOpponent: (name: string) => string;
+  resumeHands: (played: number) => string;
+  resumeContinue: string;
+  resumeAbandon: string;
+  resumeAbandonSure: string;
+  resumeLater: string;
+  resumePill: string;
   offline: string;
   offlineReady: string;
   offlinePartial: string;
@@ -82,6 +90,14 @@ const en: LocalStrings = {
   engine: 'Engine',
   engineWorkers: 'Parallel workers',
   engineModel: 'Model release',
+  resumeTitle: 'Your last game is unfinished',
+  resumeOpponent: name => `against ${name}`,
+  resumeHands: played => (played === 0 ? 'in its first hand' : played === 1 ? '1 hand played' : `${played} hands played`),
+  resumeContinue: 'Continue the game',
+  resumeAbandon: 'Give this game up',
+  resumeAbandonSure: 'Tap again to give it up (no record is kept)',
+  resumeLater: 'Not now',
+  resumePill: 'Continue last game',
   offline: 'Offline use',
   offlineReady: 'Everything is saved in this browser',
   offlinePartial: 'Still saving, or not complete yet',
@@ -147,6 +163,14 @@ const zhHans: LocalStrings = {
   engine: '引擎',
   engineWorkers: '并行线程数',
   engineModel: '模型版本',
+  resumeTitle: '上次的对局还没打完',
+  resumeOpponent: name => `对手 ${name}`,
+  resumeHands: played => (played === 0 ? '第一局进行中' : `已打完 ${played} 局`),
+  resumeContinue: '继续对局',
+  resumeAbandon: '放弃这一局',
+  resumeAbandonSure: '再点一次确认放弃（不会留下牌谱）',
+  resumeLater: '稍后再说',
+  resumePill: '继续上次对局',
   offline: '离线使用',
   offlineReady: '全部内容已保存在本浏览器中',
   offlinePartial: '仍在保存，或尚未完成',
@@ -212,6 +236,14 @@ const zhHant: LocalStrings = {
   engine: '引擎',
   engineWorkers: '並行執行緒數',
   engineModel: '模型版本',
+  resumeTitle: '上次的對局還沒打完',
+  resumeOpponent: name => `對手 ${name}`,
+  resumeHands: played => (played === 0 ? '第一局進行中' : `已打完 ${played} 局`),
+  resumeContinue: '繼續對局',
+  resumeAbandon: '放棄這一局',
+  resumeAbandonSure: '再點一次確認放棄（不會留下牌譜）',
+  resumeLater: '稍後再說',
+  resumePill: '繼續上次對局',
   offline: '離線使用',
   offlineReady: '全部內容已儲存在本瀏覽器中',
   offlinePartial: '仍在儲存，或尚未完成',
@@ -277,6 +309,14 @@ const ja: LocalStrings = {
   engine: 'エンジン',
   engineWorkers: '並列ワーカー数',
   engineModel: 'モデルのリリース',
+  resumeTitle: '前回の対局が途中です',
+  resumeOpponent: name => `相手 ${name}`,
+  resumeHands: played => (played === 0 ? '1局目の途中' : `${played}局終了`),
+  resumeContinue: '対局を続ける',
+  resumeAbandon: 'この対局をやめる',
+  resumeAbandonSure: 'もう一度押すと破棄します（牌譜は残りません）',
+  resumeLater: 'あとで',
+  resumePill: '前回の対局を続ける',
   offline: 'オフライン利用',
   offlineReady: 'すべてこのブラウザに保存されています',
   offlinePartial: '保存中、またはまだ完了していません',

@@ -378,8 +378,13 @@ test('an East game: left in the middle and rebuilt from storage', { timeout: 1_2
   const seen = before.states[before.states.length - 1].view;
   assert.ok(!seen.over);
 
-  // A new page: another host over the same storage rebuilds the table from its journal.
+  // A new page: another host over the same storage finds the table that was left, to offer its player the way back,
+  // and rebuilds it from its journal.
   const second = newHost(store, 99);
+  const left = await second.unfinished();
+  assert.ok(left !== null, 'the table left in the middle is found');
+  assert.deepEqual({ code: left.code, token: left.token, seat: left.seat, length: left.length, bot: left.bot, branch: left.branch },
+    { code: table.room_id, token: table.your_token, seat: table.your_seat, length: 'east', bot: 'B', branch: false });
   const after = new Player(second, table.room_id, table.your_token, table.your_seat, true);
   after.connect();
   await after.finished;
@@ -399,6 +404,13 @@ test('an East game: left in the middle and rebuilt from storage', { timeout: 1_2
   // A stale move is refused, and a table that is over takes none.
   const leave = await second.handle('POST', `/api/rooms/${table.room_id}/leave`, { player_token: table.your_token });
   assert.equal((leave.body as { state: string }).state, 'over');
+  assert.equal(await second.unfinished(), null, 'a finished table is not one to go back to');
+  // A table given up is closed for good.
+  const other = await open(second, 'single');
+  assert.equal((await second.unfinished())?.code, other.room_id);
+  await second.abandon(other.room_id);
+  assert.equal(await second.unfinished(), null);
+  assert.equal(await store.getRoom(other.room_id), null);
 });
 
 test('a game whose last step was written but which was never kept is kept when its table is rebuilt', { timeout: 600_000 }, async () => {

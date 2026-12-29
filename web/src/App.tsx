@@ -1,9 +1,9 @@
 import { navigate, type RouteTable } from '@miai/ui';
-import Home from '@viewer/pages/Home';
 import { useLocalCheck } from '@viewer/localCheck';
 import { takesOf } from '@viewer/sounds/host';
 import type { SoundHost } from '@viewer/sounds/host';
 import { createViewerApp } from '@viewer/ViewerApp';
+import LocalHome from './pages/LocalHome';
 import LocalRoom from './pages/LocalRoom';
 import LocalSettings from './pages/LocalSettings';
 import LogPage from './pages/LogPage';
@@ -23,4 +23,4 @@ const pages: RouteTable['routes'] = [
   { pattern: '/r/:review', path: /^\/r\/([0-9a-f]{20})\/?$/, lazy: false, page: ([id]) => <LocalRoom key={id} id={id} navigate={navigate} /> },
 ];
 
-export default createViewerApp(pages, { Home, useRequestCheck: useLocalCheck, sounds });
+export default createViewerApp(pages, { Home: LocalHome, useRequestCheck: useLocalCheck, sounds });

@@ -38,15 +38,33 @@ try {
   assert.equal(library.length, 1);
   assert.equal(library[0].length, 'east');
 
-  // A table left in the middle: opening the next one closes it.
+  // A table left in the middle: opened again on its home page, the app asks first whether to go on with it.
   const left = await start('单局');
   await page.waitForTimeout(1500);
+  const offer = page.locator('.localweb-resume');
+  await page.goto(server.url + '/play', { waitUntil: 'load' });
+  await offer.getByRole('button', { name: '继续对局' }).click();
+  await page.waitForURL(url => server.path(url) === `/p/${left}`, { timeout: 30_000 });
+  await page.locator('label.od-switch', { hasText: '自动摸切' }).waitFor({ timeout: 60_000 });
+  assert.ok(left in (await debug()).rooms, 'the table that was left is played again');
+  console.log(`${stamp()} table ${left}: left, offered, gone back to`);
+  // (Leaving a table the moment it shows would break off the loading of its sounds: a complaint of the page, not a fault.)
+  await page.waitForTimeout(1500);
+  // Turned down for the moment, the offer waits in a corner of the page; taken from there and given up (in two
+  // taps), the table is closed and gone.
+  await page.goto(server.url + '/play', { waitUntil: 'load' });
+  await offer.getByRole('button', { name: '稍后再说' }).click();
+  await page.getByRole('button', { name: '继续上次对局' }).click();
+  await offer.getByRole('button', { name: '放弃这一局' }).click();
+  await offer.getByRole('button', { name: /确认放弃/ }).click();
+  await offer.waitFor({ state: 'detached', timeout: 30_000 });
+  assert.equal(await page.evaluate(async code => (await window.miaiLocalweb.store.getRoom(code)) === null, left), true, 'the table given up is gone from storage');
+  assert.equal(await page.evaluate(() => window.miaiLocalweb.unfinished()), null);
+  // With nothing left unfinished, nothing is asked.
   const next = await start('单局');
   assert.notEqual(left, next);
   await playThrough(page);
-  const rooms = (await debug()).rooms;
-  assert.ok(!(left in rooms), 'the table that was left is closed');
-  assert.equal(await page.evaluate(async code => (await window.miaiLocalweb.store.getRoom(code)) === null, left), true, 'and gone from storage');
+  assert.ok(!(left in (await debug()).rooms), 'the table that was given up stays closed');
   library = await page.evaluate(() => window.miaiDesktop.library());
   assert.equal(library.length, 2, 'only finished games are kept');
 

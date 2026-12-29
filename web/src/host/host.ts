@@ -134,6 +134,22 @@ class EngineBot implements BotSeat {
   }
 }
 
+/** A table left in the middle of its game. */
+export interface Unfinished {
+  code: string;
+  token: string;
+  seat: number;
+  length: GameLength;
+  /** The engine's bot id its Miai seats play as (`C`). */
+  bot: string;
+  /** Hands of it already played to their end. */
+  hands: number;
+  /** When it last moved, in seconds since the epoch. */
+  updated: number;
+  /** A single hand taken over from a review. */
+  branch: boolean;
+}
+
 export interface HostOptions {
   rules: RulesModule;
   engine: Engine;
@@ -148,6 +164,8 @@ export interface HostOptions {
   sleep?: (seconds: number) => Promise<void>;
   /** Hold a name across every tab of this browser until the returned release is called: one tab plays a table. */
   lock?: (name: string) => Promise<() => void>;
+  /** Whether any tab of this browser holds a name now. */
+  locked?: (name: string) => Promise<boolean>;
   /** A table of this tab stopped on an error (its engine could not load or answer): tell the player. */
   stopped?: (code: string, error: unknown) => void;
   /** Word between this browser's tabs. */
@@ -680,6 +698,27 @@ export class LocalHost {
     this.letGo(code);
     this.options.channel?.post({ type: 'room-closed', code });
     return { state: 'closed' };
+  }
+
+  /** The table this browser left unfinished most lately, for a page that offers the way back to it: what it was
+   *  opened as, how many of its hands are played, and when it last moved. A table another tab is playing right now
+   *  was not left, and is not offered. */
+  async unfinished(): Promise<Unfinished | null> {
+    const open = (await this.store.listRooms()).filter(record => record.state === 'active').sort((a, b) => b.updated - a.updated);
+    for (const record of open) {
+      const name = `miai-localweb-room-${record.code}`;
+      if (!this.held.has(record.code) && await this.options.locked?.(name).catch(() => false)) continue;
+      const { header } = record;
+      const hands = (await this.store.journal(record.code)).filter(entry => entry.kind === 'next').length;
+      return { code: record.code, token: header.token, seat: header.seat, length: header.length, bot: header.bot, hands, updated: record.updated, branch: header.origin !== undefined };
+    }
+    return null;
+  }
+
+  /** Close a table its player gives up, as the page's own leave does. */
+  async abandon(code: string): Promise<void> {
+    const record = await this.store.getRoom(code);
+    if (record !== null) await this.leave(code, record.header.token);
   }
 
   /** Forget tables left long ago: an unfinished one cannot be gone back to for ever, a finished one's game is in

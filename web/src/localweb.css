@@ -115,3 +115,88 @@
 .page-settings .settings-row .settings-value {
   text-align: right;
 }
+
+/* The offer to go on with a table left unfinished: asked over the home page when the app is opened, and kept in a
+   corner of it when turned down for the moment. */
+.localweb-resume {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--overlay);
+}
+.localweb-resume-card {
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  display: grid;
+  gap: 10px;
+  padding: 22px 20px 14px;
+  border-radius: 12px;
+  background: var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-panel);
+  font-family: var(--font-body);
+  color: var(--text);
+}
+.localweb-resume-card h2 {
+  margin: 0;
+  font-size: var(--type-strong-size);
+  font-weight: var(--type-strong-weight);
+}
+.localweb-resume-card p {
+  margin: 0 0 8px;
+  font-size: var(--type-body-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.localweb-resume-card :is(.primary-button, .secondary-button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding-block: 0;
+  white-space: normal;
+}
+.localweb-resume-card .secondary-button[data-sure] {
+  box-shadow: inset 0 0 0 1px var(--bad);
+  color: var(--bad);
+}
+.localweb-resume-later {
+  height: 40px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--type-body-size);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.localweb-resume-pill {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 5;
+  box-shadow: inset 0 0 0 1px var(--button);
+  color: var(--button);
+}
+
+/* A finger on the table. A long press on a tile is the hand's own (press, slide to another, let go to play it):
+   never the browser's menu for a picture, a selection, or a drag of the tile's image. */
+html { -webkit-touch-callout: none; }
+.rr-room, .viewer-tools { -webkit-user-select: none; user-select: none; }
+.t img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) {
+  /* The tile's button is what a finger lands on, not the picture in it. */
+  :is(.self, .calls) .t img { pointer-events: none; }
+  /* What the viewer gives its upright phone layout, on every touch screen: the hand and the calls take the whole
+     gesture (no scrolling, no zooming under a held tile), and a finger has no hover to lift a tile with. */
+  :is(.self.live, .calls.live) { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .self.live .choice:not(.on):hover .t { transform: none; }
+  .rr-room { touch-action: manipulation; }
+}
+@media (pointer: coarse) {
+  /* The window's toolbar can be unpinned, and then shows only while a mouse is near the top edge: a finger could
+     never bring it back. On a touch screen it stays, and the pin that would hide it is not offered. */
+  .viewer-tools[data-pinned] { top: 0 !important; }
+  .viewer-tools :is([data-tool="loose"], [data-tool="pinned"]) { display: none; }
+}
