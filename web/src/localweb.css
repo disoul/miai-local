@@ -214,6 +214,15 @@ html[data-lw-sideways] .rr-room.live {
 /* The wood is the whole window: the pane has no edge of its own, and what is laid out beside and under it shows. */
 html[data-lw-sideways] .live > .game-table { background: none; border-color: transparent; box-shadow: none; overflow: visible; }
 html[data-lw-sideways] .live .game-pane-header { visibility: hidden; }
+/* The table spends its height where a sideways window has none to spare. The hand's line stands just under the
+   player's river (sideways.ts; the viewer keeps a band there for its call buttons, which stand beside the table
+   here); the seat across stands as near its own river; and the side seats' lines, as long as the viewer's table is
+   tall, are drawn a little smaller, from the ends their melds are laid from (the right seat's at the top, the left
+   seat's at the bottom), between those two. */
+html[data-lw-sideways] .live .table-area { --own: var(--lw-own); }
+html[data-lw-sideways] .live .place-2 > .opp-line { top: 479px; }
+html[data-lw-sideways] .live .place-1 > .opp-line { transform: translateX(-44px) scale(0.85); transform-origin: 100% 50%; }
+html[data-lw-sideways] .live .place-3 > .opp-line { transform: translateX(-81px) scale(0.85); transform-origin: 100% 50%; }
 /* The hand and its open melds, one line under the table, about the table's middle (the hand stands 23 from the
    board's left edge, the melds 23 from its right: 316 - 23 = 293). */
 html[data-lw-sideways] .live .self {
@@ -247,7 +256,9 @@ html[data-lw-sideways] .live .table-switches .od-switch { flex-direction: row; a
    no use for. */
 html[data-lw-sideways] .viewer-tools { inset: 0 auto auto 0; width: var(--lw-tools); height: 36px; background: none; }
 html[data-lw-sideways] .viewer-tools [data-tool="forward"] { display: none; }
+html[data-lw-sideways] .viewer-tools button { flex: 0 1 36px; }
 html[data-lw-sideways] .live .self > :first-child > .held-tile { left: 27px; }
-/* A hand's or the game's result: the viewer draws it over the table at the table's scale, which here is half the
-   desktop's. Larger, and moved left to clear the buttons at the table's right (it keeps its middle line). */
-html[data-lw-sideways] .live .settle { transform: translateX(47px) scale(1.32); transform-origin: 100% 50%; }
+/* A hand's or the game's result: the viewer draws it over the table at the table's scale, well under the desktop's
+   here. A little larger where there is room, and its right edge at the table's, clear of the buttons beside it (it
+   keeps its middle line). */
+html[data-lw-sideways] .live .settle { transform: translateX(47px) scale(var(--lw-result)); transform-origin: 100% 50%; }
