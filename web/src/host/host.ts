@@ -11,6 +11,7 @@ import type { RulesModule } from './adapter.ts';
 import { branchPoint } from './branch.ts';
 import { digest20, gameId, randomCode, randomToken, secureRandom } from './digest.ts';
 import { BOT_IDS, MODES, MODEL_RELEASE, modelOf, type Engine } from '../engine/engine.ts';
+import { FAVORITES_KEY, nextName, type Favorites, type Folder, type Position, type PositionShown } from './favorites.ts';
 import { FORMAT, handSpans, reviewPayload, reviewRefusal, shownReview, type HandReview } from './review.ts';
 import { PLAYERS, SEATS, type GameLength } from './rules.ts';
 import { privateEvent } from './review.ts';
@@ -28,6 +29,9 @@ export const NAME_LENGTH = 16;
 /** A kept game's title names where it was played. */
 export const TABLE_TITLE = 'Miai Local Table';
 const ROOM_MODE = '1h-3b';
+
+/** How long a folder's or a saved position's name may be. */
+const FAVORITE_NAME_LENGTH = 40;
 
 /** How many times a review the engine gave out under is made again before its page is told. */
 const REVIEW_RETRIES = 1;
@@ -188,6 +192,8 @@ export class LocalHost {
   /** Tables this tab is putting away: their last writes are still on their way to storage. */
   private readonly closing = new Map<string, Promise<void>>();
   private readonly jobs = new Map<string, ReviewJob>();
+  /** The last change to the saved positions, which the next one waits for. */
+  private favoritesWrites: Promise<unknown> = Promise.resolve();
   /** Reviews this page could not finish for a reason of its own (an engine worker the system took away, storage that
    *  gave out, the page itself on its way out). Nothing of that is written down: the review stays unfinished in
    *  storage, and the next page makes it again from the hands already read. */
@@ -982,21 +988,156 @@ export class LocalHost {
     this.options.pace = pace;
   }
 
-  /** The library's games, newest first: what was played or imported, not the hands Miai played out for a review. */
+  /** The library's games, newest first: what was played or imported, not the hands Miai played out for a review,
+   *  nor a game its player took out and a saved position still needs. */
   async library(): Promise<GameEntry[]> {
-    return (await this.store.listGames()).filter(game => game.source !== 'simulation');
+    return (await this.store.listGames()).filter(game => game.source !== 'simulation' && !game.hidden);
   }
 
   game(id: string): Promise<GameRecord | null> {
     return this.store.getGame(id);
   }
 
-  /** Remove a game from the library, with the reviews made of it. */
+  /** Remove a game from the library, with the reviews made of it. A game some saved position is of only leaves the
+   *  library's list: the position is read from it, and it goes when the last such position does. */
   async deleteGame(id: string): Promise<void> {
+    if ((await this.favorites()).positions.some(position => position.game === id)) {
+      await this.store.setGameHidden(id, true);
+      return;
+    }
+    await this.forgetGame(id);
+  }
+
+  private async forgetGame(id: string): Promise<void> {
     for (const review of await this.store.listReviews()) {
       if (review.gameId === id) await this.store.deleteReview(review.id);
     }
     await this.store.deleteGame(id);
+  }
+
+  // ----- saved positions -----
+
+  /** The player's folders and the positions kept in them, each in the order they were made. */
+  async favorites(): Promise<Favorites> {
+    const kept = await this.store.getValue<Favorites>(FAVORITES_KEY);
+    return { folders: kept?.folders ?? [], positions: kept?.positions ?? [] };
+  }
+
+  /** One change at a time: read what is kept, change it, write it back. */
+  private changeFavorites<T>(change: (favorites: Favorites) => T | Promise<T>): Promise<T> {
+    const changed = this.favoritesWrites.then(async () => {
+      const favorites = await this.favorites();
+      const result = await change(favorites);
+      await this.store.setValue(FAVORITES_KEY, favorites);
+      return result;
+    });
+    this.favoritesWrites = changed.catch(() => undefined);
+    return changed;
+  }
+
+  private newId(): string {
+    return randomToken(this.random).slice(0, 16);
+  }
+
+  async createFolder(name: string): Promise<Folder> {
+    const named = name.trim().slice(0, FAVORITE_NAME_LENGTH);
+    if (!named) throw new PlayerError('invalid_request', 'A folder needs a name.');
+    return this.changeFavorites(favorites => {
+      const folder: Folder = { id: this.newId(), name: named, created: this.now() };
+      favorites.folders.push(folder);
+      return folder;
+    });
+  }
+
+  async renameFolder(id: string, name: string): Promise<void> {
+    const named = name.trim().slice(0, FAVORITE_NAME_LENGTH);
+    if (!named) throw new PlayerError('invalid_request', 'A folder needs a name.');
+    await this.changeFavorites(favorites => {
+      const folder = favorites.folders.find(each => each.id === id);
+      if (folder !== undefined) folder.name = named;
+    });
+  }
+
+  /** Remove a folder with every position in it. */
+  async deleteFolder(id: string): Promise<void> {
+    const games = await this.changeFavorites(favorites => {
+      const gone = favorites.positions.filter(position => position.folder === id);
+      favorites.positions = favorites.positions.filter(position => position.folder !== id);
+      favorites.folders = favorites.folders.filter(folder => folder.id !== id);
+      return gone.map(position => position.game);
+    });
+    await this.releaseGames(games);
+  }
+
+  /** Keep the frame a review stands at: in a folder, under the name given or the folder's next number. */
+  async savePosition(asked: { folder: string; name: string; review: string; step: number; shown: PositionShown }): Promise<Position> {
+    const review = await this.store.getReview(asked.review);
+    if (review === null) throw new PlayerError('review_not_found', 'No such review.');
+    if (review.simulation !== undefined || await this.store.getGame(review.gameId) === null) {
+      throw new PlayerError('branch_unavailable', 'Only a frame of a game in the library can be kept.');
+    }
+    if (!Number.isInteger(asked.step) || asked.step < 0) throw new PlayerError('invalid_request', 'No such frame.');
+    return this.changeFavorites(favorites => {
+      if (!favorites.folders.some(folder => folder.id === asked.folder)) throw new PlayerError('invalid_request', 'No such folder.');
+      const position: Position = {
+        id: this.newId(), folder: asked.folder, name: asked.name.trim().slice(0, FAVORITE_NAME_LENGTH) || nextName(favorites.positions, asked.folder),
+        created: this.now(), game: review.gameId, seat: review.seat, mode: review.mode, review: review.id, step: asked.step, shown: asked.shown,
+      };
+      favorites.positions.push(position);
+      return position;
+    });
+  }
+
+  async renamePosition(id: string, name: string): Promise<void> {
+    const named = name.trim().slice(0, FAVORITE_NAME_LENGTH);
+    if (!named) throw new PlayerError('invalid_request', 'A position needs a name.');
+    await this.changeFavorites(favorites => {
+      const position = favorites.positions.find(each => each.id === id);
+      if (position !== undefined) position.name = named;
+    });
+  }
+
+  async movePosition(id: string, folder: string): Promise<void> {
+    await this.changeFavorites(favorites => {
+      if (!favorites.folders.some(each => each.id === folder)) throw new PlayerError('invalid_request', 'No such folder.');
+      const position = favorites.positions.find(each => each.id === id);
+      if (position !== undefined) position.folder = folder;
+    });
+  }
+
+  async deletePosition(id: string): Promise<void> {
+    const games = await this.changeFavorites(favorites => {
+      const gone = favorites.positions.filter(position => position.id === id);
+      favorites.positions = favorites.positions.filter(position => position.id !== id);
+      return gone.map(position => position.game);
+    });
+    await this.releaseGames(games);
+  }
+
+  /** A game that was taken out of the library and kept only for positions goes with the last of them. */
+  private async releaseGames(games: readonly string[]): Promise<void> {
+    if (games.length === 0) return;
+    const needed = new Set((await this.favorites()).positions.map(position => position.game));
+    const hidden = new Set((await this.store.listGames()).filter(game => game.hidden).map(game => game.id));
+    for (const id of new Set(games)) {
+      if (!needed.has(id) && hidden.has(id)) await this.forgetGame(id);
+    }
+  }
+
+  /** The review a position is read from and its step there. The review is asked for again from the position's game
+   *  where it is no longer kept (reviews can be cleared, and a later model release makes them anew), so the page that
+   *  opens it may find it still being made. */
+  async openPosition(id: string): Promise<{ review: string; step: number }> {
+    const position = (await this.favorites()).positions.find(each => each.id === id);
+    if (position === undefined) throw new PlayerError('review_not_found', 'No such position.');
+    const asked = await this.askReview(position.game, position.seat, position.mode) as { id: string };
+    if (asked.id !== position.review) {
+      await this.changeFavorites(favorites => {
+        const kept = favorites.positions.find(each => each.id === id);
+        if (kept !== undefined) kept.review = asked.id;
+      });
+    }
+    return { review: asked.id, step: position.step };
   }
 
   /** How much the browser holds. */
@@ -1046,7 +1187,11 @@ export class LocalHost {
             ...(typeof kept.replay === 'object' && kept.replay !== null && Array.isArray(kept.replay.hands) ? { replay: kept.replay as GameReplay } : {}),
           };
           if (await this.store.addGame(record)) added += 1;
-          else duplicates += 1;
+          else if ((await this.store.listGames()).some(game => game.id === id && game.hidden)) {
+            // Taken out of the library and kept for a saved position: it is back in the list.
+            await this.store.setGameHidden(id, false);
+            added += 1;
+          } else duplicates += 1;
         }
       } catch {
         failed.push(file.name);

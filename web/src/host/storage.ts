@@ -37,6 +37,8 @@ export interface GameEntry {
   /** How the game came here: played at a table of this app, imported from a file, or a hand Miai played out from a
    *  review's frame (kept for its review, never listed in the library). */
   source: 'table' | 'import' | 'simulation';
+  /** Taken out of the library by its player while a saved position is of it: kept for that position, listed nowhere. */
+  hidden?: boolean;
   /** A table's game: the player's seat and place, Miai's seats and mode. */
   table?: { seat: number; place: number; miaiSeats: number[]; mode: string; bot: string };
 }
@@ -97,6 +99,8 @@ export interface Store {
   /** Keep a game; false when the library already has it (the same game is one entry, written once). */
   addGame(game: GameRecord): Promise<boolean>;
   deleteGame(id: string): Promise<void>;
+  /** Keep a game out of the library's list, or put it back. */
+  setGameHidden(id: string, hidden: boolean): Promise<void>;
   /** The library's games, newest first. */
   listGames(): Promise<GameEntry[]>;
 
@@ -143,6 +147,10 @@ export class MemoryStore implements Store {
     return true;
   }
   async deleteGame(id: string) { this.games.delete(id); }
+  async setGameHidden(id: string, hidden: boolean) {
+    const game = this.games.get(id);
+    if (game !== undefined) this.games.set(id, { ...game, hidden });
+  }
   async listGames() { return [...this.games.values()].map(entryOf).sort((a, b) => b.savedAt - a.savedAt); }
 
   async getReview(id: string) { return this.reviews.get(id) ?? null; }
@@ -268,6 +276,13 @@ export class BrowserStore implements Store {
     await this.run(['games', 'gameData'], 'readwrite', tx => {
       tx.objectStore('games').delete(id);
       tx.objectStore('gameData').delete(id);
+    });
+  }
+
+  async setGameHidden(id: string, hidden: boolean) {
+    await this.run(['games'], 'readwrite', async tx => {
+      const entry = await request(tx.objectStore('games').get(id)) as GameEntry | undefined;
+      if (entry !== undefined) tx.objectStore('games').put({ ...entry, hidden });
     });
   }
 

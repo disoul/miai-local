@@ -262,3 +262,88 @@ html[data-lw-sideways] .live .self > :first-child > .held-tile { left: 27px; }
    here. A little larger where there is room, and its right edge at the table's, clear of the buttons beside it (it
    keeps its middle line). */
 html[data-lw-sideways] .live .settle { transform: translateX(47px) scale(var(--lw-result)); transform-origin: 100% 50%; }
+
+/* ----- saved positions ----- */
+
+/* A hand in a list: the viewer's small tiles need its unit (it is set on a room, and a list is no room). */
+/* (Fourteen of them, 21 apart, and the gap before the drawn one: 302 at the viewer's size, less on a narrow phone.) */
+.localweb-hand { --u: min(1px, calc((100vw - 114px) / 302)); display: inline-flex; align-items: flex-end; flex-wrap: nowrap; }
+.localweb-hand .t + .t { margin-left: -1px; }
+.localweb-hand-drawn { display: inline-flex; margin-left: 6px; }
+
+/* The room's corner: keeping the frame it stands at, and, opened on a kept position, the positions beside it. In the
+   band of the window's toolbar, at its free end. */
+.localweb-room-corner {
+  position: fixed; z-index: 42; top: 0; right: max(6px, env(safe-area-inset-right)); height: var(--toolbar-height, 24px);
+  display: flex; align-items: center; gap: 2px; font-family: var(--font-body); font-size: var(--type-small-size);
+}
+.localweb-room-corner button {
+  height: 100%; min-width: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--text-secondary);
+  white-space: nowrap; cursor: pointer;
+}
+.localweb-room-corner button:disabled { opacity: var(--opacity-dim); cursor: default; }
+.localweb-room-corner .localweb-corner-name { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+@media (hover: hover) {
+  .localweb-room-corner button:enabled:hover { color: var(--button); background: var(--button-bg); }
+}
+
+/* A kept position asks before it tells: a veil over the room takes every press meant for it (the table cannot be
+   stepped, a covered panel cannot be peeked under), and on it the question with the way to its answer. Beside the
+   table where the window is wide (the room's panels are covered there), under it on an upright phone. */
+.localweb-asking { position: fixed; inset: var(--toolbar-height, 24px) 0 0; z-index: 30; }
+/* (The viewer's covers take the marks off the tiles; what a pointer over a tile would say goes too.) */
+html[data-lw-asking] .rr-room .od-tip { display: none; }
+.localweb-asking-card {
+  position: absolute; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); box-sizing: border-box; width: min(232px, 30vw);
+  display: grid; gap: 8px; padding: 16px 14px 8px; border-radius: 12px; background: var(--bg-panel);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-panel); font-family: var(--font-body); color: var(--text);
+}
+.localweb-asking-card p { margin: 0; }
+.localweb-asking-name { font-size: var(--type-small-size); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.localweb-asking-question { font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); margin-bottom: 4px !important; }
+.localweb-asking-card .primary-button { display: flex; align-items: center; justify-content: center; height: 44px; padding-block: 0; }
+.localweb-asking-beside { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.localweb-asking-beside .secondary-button { height: 38px; padding: 0 6px; }
+@media (orientation: portrait) {
+  .localweb-asking-card {
+    left: 16px; right: 16px; top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: none; width: auto;
+  }
+}
+
+/* The window that keeps a position (it shares the resume offer's frame). */
+.localweb-save .field { display: grid; gap: 4px; margin: 0; font-size: var(--type-small-size); color: var(--text-secondary); }
+.localweb-save :is(select, input[type='text']) {
+  box-sizing: border-box; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg-panel); color: var(--text); font: inherit; font-size: 16px;
+}
+.localweb-save-hand { overflow-x: auto; padding-bottom: 2px; }
+.localweb-save-failure { margin: 0; color: var(--bad); font-size: var(--type-small-size); }
+
+/* The home page's way to them, at the end of its heading. */
+.localweb-home-links { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+/* Their own page. */
+.localweb-folders { flex-wrap: wrap; }
+.localweb-folders .choices-tag { margin-left: 6px; }
+.localweb-favorites .localweb-folder-head { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
+.localweb-favorites .localweb-folder-head .home-block-title { flex: 1 1 auto; text-align: left; }
+.localweb-folder-head .secondary-button[data-sure], .localweb-position-actions .secondary-button[data-sure] { box-shadow: inset 0 0 0 1px var(--bad); color: var(--bad); }
+.localweb-positions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.localweb-positions > li { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.localweb-position-open {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: baseline; justify-items: start; width: 100%; padding: 0; border: 0; background: none;
+  font: inherit; color: var(--text); text-align: left; cursor: pointer;
+}
+.localweb-position-open .localweb-hand { grid-column: 1 / -1; max-width: 100%; overflow: hidden; }
+.localweb-position-name { font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); overflow-wrap: anywhere; }
+.localweb-position-round { font-size: var(--type-small-size); color: var(--text-secondary); }
+.localweb-position-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.localweb-position-actions :is(.secondary-button, select), .localweb-naming .secondary-button { height: 34px; }
+.localweb-position-actions select {
+  padding: 0 8px; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--border); background: var(--bg-panel); color: var(--text); font: inherit;
+}
+.localweb-naming { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.localweb-naming input {
+  flex: 1 1 140px; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg-panel); color: var(--text); font: inherit; font-size: 16px;
+}

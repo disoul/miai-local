@@ -25,6 +25,31 @@ export interface LocalStrings {
   resumeAbandonSure: string;
   resumeLater: string;
   resumePill: string;
+  favorites: string;
+  favoritesKeep: string;
+  favoritesKept: string;
+  favoritesSaveTitle: string;
+  favoritesFolder: string;
+  favoritesNewFolder: string;
+  favoritesFolderName: string;
+  favoritesFirstFolder: string;
+  favoritesName: string;
+  favoritesSave: string;
+  favoritesCancel: string;
+  favoritesDone: string;
+  favoritesEmpty: string;
+  favoritesEmptyFolder: string;
+  favoritesRename: string;
+  favoritesMove: string;
+  favoritesRemove: string;
+  favoritesRemoveSure: string;
+  favoritesRemoveFolder: string;
+  favoritesRemoveFolderSure: (positions: number) => string;
+  favoritesQuestion: string;
+  favoritesAnswer: string;
+  favoritesBefore: string;
+  favoritesAfter: string;
+  favoritesBack: string;
   offline: string;
   offlineReady: string;
   offlinePartial: string;
@@ -98,6 +123,31 @@ const en: LocalStrings = {
   resumeAbandonSure: 'Tap again to give it up (no record is kept)',
   resumeLater: 'Not now',
   resumePill: 'Continue last game',
+  favorites: 'Saved positions',
+  favoritesKeep: '☆ Save position',
+  favoritesKept: '★ Saved',
+  favoritesSaveTitle: 'Save this position',
+  favoritesFolder: 'Folder',
+  favoritesNewFolder: '+ New folder',
+  favoritesFolderName: 'Name of the new folder',
+  favoritesFirstFolder: 'Favorites',
+  favoritesName: 'Name of the position',
+  favoritesSave: 'Save',
+  favoritesCancel: 'Cancel',
+  favoritesDone: 'Done',
+  favoritesEmpty: 'No position saved yet. In a review, go to a frame and choose "Save position".',
+  favoritesEmptyFolder: 'This folder is empty.',
+  favoritesRename: 'Rename',
+  favoritesMove: 'Move to…',
+  favoritesRemove: 'Remove',
+  favoritesRemoveSure: 'Tap again to remove',
+  favoritesRemoveFolder: 'Remove folder',
+  favoritesRemoveFolderSure: positions => `Tap again to remove it${positions ? ` and its ${positions} position${positions === 1 ? '' : 's'}` : ''}`,
+  favoritesQuestion: 'What would you play here?',
+  favoritesAnswer: 'Show the answer',
+  favoritesBefore: 'Previous',
+  favoritesAfter: 'Next',
+  favoritesBack: 'Back to saved positions',
   offline: 'Offline use',
   offlineReady: 'Everything is saved in this browser',
   offlinePartial: 'Still saving, or not complete yet',
@@ -171,6 +221,31 @@ const zhHans: LocalStrings = {
   resumeAbandonSure: '再点一次确认放弃（不会留下牌谱）',
   resumeLater: '稍后再说',
   resumePill: '继续上次对局',
+  favorites: '收藏夹',
+  favoritesKeep: '☆ 收藏局面',
+  favoritesKept: '★ 已收藏',
+  favoritesSaveTitle: '收藏这个局面',
+  favoritesFolder: '收藏夹',
+  favoritesNewFolder: '＋ 新建收藏夹',
+  favoritesFolderName: '新收藏夹的名称',
+  favoritesFirstFolder: '默认收藏夹',
+  favoritesName: '局面名称',
+  favoritesSave: '保存',
+  favoritesCancel: '取消',
+  favoritesDone: '完成',
+  favoritesEmpty: '还没有收藏的局面。在复盘里停到想留的那一步，点右上角的「收藏局面」。',
+  favoritesEmptyFolder: '这个收藏夹是空的。',
+  favoritesRename: '改名',
+  favoritesMove: '移动到…',
+  favoritesRemove: '删除',
+  favoritesRemoveSure: '再点一次确认删除',
+  favoritesRemoveFolder: '删除收藏夹',
+  favoritesRemoveFolderSure: positions => (positions ? `再点一次确认删除（连同其中 ${positions} 个局面）` : '再点一次确认删除'),
+  favoritesQuestion: '这里你会怎么打？',
+  favoritesAnswer: '显示答案',
+  favoritesBefore: '上一个',
+  favoritesAfter: '下一个',
+  favoritesBack: '返回收藏夹',
   offline: '离线使用',
   offlineReady: '全部内容已保存在本浏览器中',
   offlinePartial: '仍在保存，或尚未完成',
@@ -244,6 +319,31 @@ const zhHant: LocalStrings = {
   resumeAbandonSure: '再點一次確認放棄（不會留下牌譜）',
   resumeLater: '稍後再說',
   resumePill: '繼續上次對局',
+  favorites: '收藏夾',
+  favoritesKeep: '☆ 收藏局面',
+  favoritesKept: '★ 已收藏',
+  favoritesSaveTitle: '收藏這個局面',
+  favoritesFolder: '收藏夾',
+  favoritesNewFolder: '＋ 新增收藏夾',
+  favoritesFolderName: '新收藏夾的名稱',
+  favoritesFirstFolder: '預設收藏夾',
+  favoritesName: '局面名稱',
+  favoritesSave: '儲存',
+  favoritesCancel: '取消',
+  favoritesDone: '完成',
+  favoritesEmpty: '還沒有收藏的局面。在覆盤裡停到想留的那一步，點右上角的「收藏局面」。',
+  favoritesEmptyFolder: '這個收藏夾是空的。',
+  favoritesRename: '改名',
+  favoritesMove: '移動到…',
+  favoritesRemove: '刪除',
+  favoritesRemoveSure: '再點一次確認刪除',
+  favoritesRemoveFolder: '刪除收藏夾',
+  favoritesRemoveFolderSure: positions => (positions ? `再點一次確認刪除（連同其中 ${positions} 個局面）` : '再點一次確認刪除'),
+  favoritesQuestion: '這裡你會怎麼打？',
+  favoritesAnswer: '顯示答案',
+  favoritesBefore: '上一個',
+  favoritesAfter: '下一個',
+  favoritesBack: '返回收藏夾',
   offline: '離線使用',
   offlineReady: '全部內容已儲存在本瀏覽器中',
   offlinePartial: '仍在儲存，或尚未完成',
@@ -317,6 +417,31 @@ const ja: LocalStrings = {
   resumeAbandonSure: 'もう一度押すと破棄します（牌譜は残りません）',
   resumeLater: 'あとで',
   resumePill: '前回の対局を続ける',
+  favorites: '保存した局面',
+  favoritesKeep: '☆ 局面を保存',
+  favoritesKept: '★ 保存済み',
+  favoritesSaveTitle: 'この局面を保存',
+  favoritesFolder: 'フォルダ',
+  favoritesNewFolder: '＋ 新しいフォルダ',
+  favoritesFolderName: '新しいフォルダの名前',
+  favoritesFirstFolder: 'お気に入り',
+  favoritesName: '局面の名前',
+  favoritesSave: '保存',
+  favoritesCancel: 'キャンセル',
+  favoritesDone: '完了',
+  favoritesEmpty: '保存した局面はまだありません。検討で残したい場面まで進み、右上の「局面を保存」を押してください。',
+  favoritesEmptyFolder: 'このフォルダは空です。',
+  favoritesRename: '名前を変更',
+  favoritesMove: '移動…',
+  favoritesRemove: '削除',
+  favoritesRemoveSure: 'もう一度押すと削除します',
+  favoritesRemoveFolder: 'フォルダを削除',
+  favoritesRemoveFolderSure: positions => (positions ? `もう一度押すと削除します（中の ${positions} 局面も）` : 'もう一度押すと削除します'),
+  favoritesQuestion: 'ここで何を切りますか？',
+  favoritesAnswer: '答えを見る',
+  favoritesBefore: '前へ',
+  favoritesAfter: '次へ',
+  favoritesBack: '保存した局面に戻る',
   offline: 'オフライン利用',
   offlineReady: 'すべてこのブラウザに保存されています',
   offlinePartial: '保存中、またはまだ完了していません',

@@ -13,6 +13,7 @@ import { BOT_IDS, MODEL_FILES, MODEL_RELEASE, MODES } from '../engine/engine.ts'
 import { readFile } from '../engine/files.ts';
 import { EnginePool, appleMobile } from '../engine/pool.ts';
 import type { RulesModule } from './adapter.ts';
+import type { Favorites, Folder, Position, PositionShown } from './favorites.ts';
 import { LocalHost, type SocketPort, type Unfinished } from './host.ts';
 import { BrowserStore, MemoryStore, type Store } from './storage.ts';
 import { DEFAULT_PACE, NO_PACE, type Pace } from './tableSession.ts';
@@ -459,5 +460,22 @@ async function abandon(table: Unfinished): Promise<void> {
   window.localStorage.removeItem(SEAT_KEY + table.code);
 }
 
-export const localweb = { hostReady, engine, store, download, chooseFiles, unfinished, resume, abandon };
+/** The player's saved positions (host/favorites.ts), for the pages that keep, list and show them. */
+const favorites = {
+  list: async (): Promise<Favorites> => (await hostReady).favorites(),
+  createFolder: async (name: string): Promise<Folder> => (await hostReady).createFolder(name),
+  renameFolder: async (id: string, name: string): Promise<void> => (await hostReady).renameFolder(id, name),
+  deleteFolder: async (id: string): Promise<void> => (await hostReady).deleteFolder(id),
+  save: async (asked: { folder: string; name: string; review: string; step: number; shown: PositionShown }): Promise<Position> => (await hostReady).savePosition(asked),
+  rename: async (id: string, name: string): Promise<void> => (await hostReady).renamePosition(id, name),
+  move: async (id: string, folder: string): Promise<void> => (await hostReady).movePosition(id, folder),
+  remove: async (id: string): Promise<void> => (await hostReady).deletePosition(id),
+  /** The address a position opens at: its review's room, at its step, named as the position it is. */
+  open: async (id: string): Promise<string> => {
+    const { review, step } = await (await hostReady).openPosition(id);
+    return `/r/${review}?at=${step}&pos=${id}`;
+  },
+};
+
+export const localweb = { hostReady, engine, store, download, chooseFiles, unfinished, resume, abandon, favorites };
 (window as unknown as { miaiLocalweb: typeof localweb }).miaiLocalweb = localweb;

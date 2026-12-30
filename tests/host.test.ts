@@ -363,6 +363,47 @@ test('a single hand: opened, played, kept, reviewed', { timeout: 600_000 }, asyn
   // What the app cannot do offline is refused in the page's own terms.
   assert.equal(((await other.handle('POST', '/api/logs', { link: 'https://tenhou.net/0/?log=x' })).body as any).detail.code, 'log_fetch_failed');
   assert.equal((await other.handle('GET', '/api/reviews/00000000000000000000', undefined)).status, 404);
+
+  // Positions kept from the review: in folders, under the folder's next number unless named, moved and removed.
+  const seen = { bakaze: 'E', kyoku: 1, honba: 0, hand: ['1m'], drawn: null };
+  const mistakes = await host.createFolder('  错题  ');
+  assert.equal(mistakes.name, '错题');
+  const one = await host.savePosition({ folder: mistakes.id, name: '', review: review.id, step: 7, shown: seen });
+  const named = await host.savePosition({ folder: mistakes.id, name: ' 何切 ', review: review.id, step: 9, shown: seen });
+  const two = await host.savePosition({ folder: mistakes.id, name: '', review: review.id, step: 11, shown: seen });
+  assert.deepEqual([one.name, named.name, two.name], ['1', '何切', '2']);
+  assert.deepEqual({ game: one.game, seat: one.seat, mode: one.mode, review: one.review, step: one.step }, { game: id, seat: shown.seat, mode: 'avoid_fourth', review: review.id, step: 7 });
+  const later = await host.createFolder('以后再看');
+  await host.movePosition(two.id, later.id);
+  await host.renamePosition(one.id, '第一题');
+  await host.renameFolder(later.id, '以后');
+  let favorites = await host.favorites();
+  assert.deepEqual(favorites.folders.map(folder => folder.name), ['错题', '以后']);
+  assert.deepEqual(favorites.positions.map(position => [position.name, position.folder === mistakes.id]), [['第一题', true], ['何切', true], ['2', false]]);
+  assert.equal((await host.savePosition({ folder: later.id, name: '', review: review.id, step: 13, shown: seen })).name, '3', 'the next number is the folder\'s own');
+  await assert.rejects(host.savePosition({ folder: 'nowhere', name: '', review: review.id, step: 1, shown: seen }));
+  await assert.rejects(host.savePosition({ folder: mistakes.id, name: '', review: simulation!.id, step: 1, shown: seen }), 'a hand Miai played out is not kept from');
+  // A game taken out of the library while positions are of it only leaves the list; and with its reviews cleared,
+  // a position still opens: its review is made again.
+  const listed = (await host.library()).length;
+  await host.deleteGame(id);
+  assert.equal((await host.library()).length, listed - 1);
+  assert.ok(await host.game(id) !== null, 'the game is kept for its positions');
+  await store.clearReviews();
+  const reopened = await host.openPosition(one.id);
+  assert.deepEqual(reopened, { review: review.id, step: 7 });
+  assert.equal((await host.reviewed(review.id))?.status, 'done');
+  // Brought in again, the game is back in the list; taken out again, it goes with the last position of it.
+  assert.deepEqual(await host.importGames([{ name: 'game.json', text: JSON.stringify(exported) }]), { added: 1, duplicates: 0, failed: [] });
+  assert.equal((await host.library()).length, listed);
+  await host.deleteGame(id);
+  await host.deletePosition(one.id);
+  await host.deleteFolder(later.id);
+  assert.ok(await host.game(id) !== null, 'one position of it is left');
+  await host.deletePosition(named.id);
+  assert.equal(await host.game(id), null, 'the game goes with the last position of it');
+  favorites = await host.favorites();
+  assert.deepEqual([favorites.folders.map(folder => folder.name), favorites.positions.length], [['错题'], 0]);
 });
 
 test('an East game: left in the middle and rebuilt from storage', { timeout: 1_200_000 }, async () => {

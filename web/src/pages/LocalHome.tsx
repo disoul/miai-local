@@ -4,6 +4,7 @@
 // phone put away) and gone back to. Opened again on its home page, the app asks first: go on with that game, or give
 // it up. Turned down for the moment, the offer stays in a corner of the page.
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage, useStrings } from '@miai/ui';
 import Home from '@viewer/pages/Home';
 import { strings } from '@viewer/i18n';
@@ -46,6 +47,19 @@ export default function LocalHome(props: { navigate: (path: string) => void; tab
     return () => { current = false; };
   }, []);
 
+  // The way to the saved positions stands in the page's heading, beside its title: a place of this app's own, put
+  // after what the viewer's home page draws there.
+  const [heading, setHeading] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
+    const place = document.querySelector('.page-home .riichi-home-heading');
+    if (place === null) return undefined;
+    const slot = document.createElement('div');
+    slot.className = 'localweb-home-links';
+    place.append(slot);
+    setHeading(slot);
+    return () => { slot.remove(); setHeading(null); };
+  }, []);
+
   const goOn = () => { if (table !== null) props.navigate(localweb.resume(table)); };
   const giveUp = () => {
     if (table === null || busy) return;
@@ -65,6 +79,10 @@ export default function LocalHome(props: { navigate: (path: string) => void; tab
   return (
     <>
       <Home {...props} />
+      {heading !== null && createPortal(
+        <a className="secondary-button" href="/favorites" onClick={event => { event.preventDefault(); props.navigate('/favorites'); }}>★ {l.favorites}</a>,
+        heading,
+      )}
       {table !== null && !asking && (
         <button type="button" className="localweb-resume-pill secondary-button" onClick={() => setAsking(true)}>{l.resumePill}</button>
       )}

@@ -172,7 +172,7 @@ function serviceWorker(): Plugin {
       // "not found" page for every other address of the app (a table, a review, a game's log). Once the service
       // worker is in, it answers them all.
       const entry = fs.readFileSync(path.join(out, 'index.html'));
-      for (const route of ['play', 'library', 'settings']) fs.writeFileSync(path.join(out, `${route}.html`), entry);
+      for (const route of ['play', 'library', 'settings', 'favorites']) fs.writeFileSync(path.join(out, `${route}.html`), entry);
       fs.writeFileSync(path.join(out, '404.html'), entry);
     },
   };
@@ -180,7 +180,7 @@ function serviceWorker(): Plugin {
 
 /** Serve the SPA entry for the viewer's page routes in dev, as the static server and the service worker do. */
 function spaRoutes(): Plugin {
-  const pages = /^\/(play|library|settings|e|about|p\/[A-Z0-9]{6}|r\/[0-9a-f]{20}(\/.*)?|log\/[0-9a-f]{20})\/?(\?.*)?$/;
+  const pages = /^\/(play|library|settings|favorites|e|about|p\/[A-Z0-9]{6}|r\/[0-9a-f]{20}(\/.*)?|log\/[0-9a-f]{20})\/?(\?.*)?$/;
   return {
     name: 'localweb-spa-routes',
     configureServer(server) {

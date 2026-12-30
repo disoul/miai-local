@@ -62,6 +62,27 @@ try {
   await reviewShown(page);
   console.log(`${stamp()} review shown after ${((Date.now() - reviewing) / 1000).toFixed(1)} s at ${server.path(page.url())}`);
 
+  // A frame of the review is kept as a position, found again in the saved positions, and opened: the room asks
+  // before it tells (the marks on the tiles are off and it cannot be stepped), then shows the answer.
+  await page.getByRole('button', { name: '下一差异' }).click();
+  await page.getByRole('button', { name: '☆ 收藏局面' }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('button', { name: '★ 已收藏' }).waitFor({ timeout: 20_000 });
+  await page.locator('.viewer-tools [data-tool="home"]').click();
+  await page.getByRole('link', { name: /收藏夹/ }).click();
+  await page.locator('.localweb-position-open').first().click();
+  await page.locator('.localweb-asking-card').waitFor({ timeout: 60_000 });
+  const asked = page.url();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(page.url(), asked, 'a position that asks is not stepped');
+  assert.equal(await page.locator('.self .model-bars, .self .choice.pick, .self .choice.played').count(), 0, 'and shows nothing of the answer');
+  await page.getByRole('button', { name: '显示答案' }).click();
+  await page.locator('.self .choice.played, .self .choice.pick, .calls .odds.played, .calls .odds.pick').first().waitFor({ timeout: 20_000 });
+  assert.equal((await page.evaluate(() => window.miaiLocalweb.favorites.list())).positions.length, 1);
+  console.log(`${stamp()} a position kept, opened covered, and answered`);
+  await page.goto(`${server.url}/r/${server.path(asked).slice(3)}`, { waitUntil: 'load' });
+  await reviewShown(page, 60_000);
+
   // A deep link opened with no network: the entry comes from the cache and the review from the browser's storage.
   await page.reload({ waitUntil: 'load' });
   await reviewShown(page, 60_000);

@@ -25,7 +25,7 @@ const KEPT_FILES = '/__files';
 const KEPT_BEFORE = '/__files-before';
 // The app's page routes. Any other address under its root that is not one of its files goes to the network untouched
 // (at the root of a personal GitHub Pages site, the project sites beside it).
-const PAGES = /^\/(?:|play|library|settings|e|p\/[A-Z0-9]{6}|r\/[0-9a-f]{20}(?:\/.*)?|log\/[0-9a-f]{20})\/?$/;
+const PAGES = /^\/(?:|play|library|settings|favorites|e|p\/[A-Z0-9]{6}|r\/[0-9a-f]{20}(?:\/.*)?|log\/[0-9a-f]{20})\/?$/;
 // Files whose name does not change with their content: fetched again when the app's version changes.
 const UNHASHED = url => !/\/assets\/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/.test(url) && !url.startsWith('/models/');
 
